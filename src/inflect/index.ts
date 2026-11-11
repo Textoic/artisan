@@ -1,5 +1,6 @@
 import irregularDictionary from "./irregular-dictionary.js";
 import type {
+  GradeDegree,
   LexicalFeatures,
   NominalNumber,
   PosTag,
@@ -144,6 +145,55 @@ const inflectVerb = ({
   return lemma;
 };
 
+const irregularDegrees: Record<string, Record<GradeDegree, string>> = {
+  good: { Cmp: "better", Sup: "best" },
+  bad: { Cmp: "worse", Sup: "worst" },
+  far: { Cmp: "farther", Sup: "farthest" },
+  little: { Cmp: "less", Sup: "least" },
+  many: { Cmp: "more", Sup: "most" },
+  much: { Cmp: "more", Sup: "most" },
+};
+
+const degreeSuffixes: Record<GradeDegree, string> = { Cmp: "er", Sup: "est" };
+
+const endsInShortSyllableToDouble = /^[^aeiou]*[aeiou][bdgmnpt]$/iu;
+
+const inflectDegree = (lemma: string, Degree: GradeDegree) => {
+  const irregular = irregularDegrees[lemma.toLowerCase()];
+  if (irregular != null) {
+    return irregular[Degree];
+  }
+
+  const suffix = degreeSuffixes[Degree];
+  if (endsInE.test(lemma)) {
+    return `${lemma}${suffix.slice(1)}`;
+  }
+
+  if (endsInConsonantPlusY.test(lemma)) {
+    return `${lemma.slice(0, -1)}i${suffix}`;
+  }
+
+  if (endsInShortSyllableToDouble.test(lemma)) {
+    return `${lemma}${lemma[lemma.length - 1]}${suffix}`;
+  }
+
+  return `${lemma}${suffix}`;
+};
+
+const inflectAdjective = ({
+  lemma = "",
+  feats: { Degree, Tense } = {},
+}: {
+  lemma?: string;
+  feats?: LexicalFeatures;
+}) => {
+  if (Degree != null) {
+    return inflectDegree(lemma, Degree);
+  }
+
+  return Tense === "Past" ? inflectPast(lemma) : lemma;
+};
+
 const inflectRegular = ({
   xpos,
   lemma,
@@ -158,6 +208,8 @@ const inflectRegular = ({
       return inflectNoun({ lemma, feats });
     case "VERB":
       return inflectVerb({ lemma, feats });
+    case "ADJ":
+      return inflectAdjective({ lemma, feats });
     default:
       return lemma;
   }
@@ -238,6 +290,10 @@ const inflectIrregular = (
 
   if (xpos === "NOUN") {
     return Number === "Plur" ? entry[PLURAL] : lemma;
+  }
+
+  if (xpos === "ADJ") {
+    return Tense === "Past" ? (entry[PAST_PART] ?? entry[PAST_SIMPLE]) : null;
   }
 
   return xpos === "VERB"

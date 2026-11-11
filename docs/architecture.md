@@ -15,6 +15,19 @@ the log. Date each one. Keep each entry to a single finding.
 Nor does routine history: git already records what changed and when.
 
 ## Log
+### 2026-11-11, inflect gives adjectives their degree and their participle
+
+`inflect` returned the bare lemma for every adjective. enlint's
+`:inflect(...)` replacements therefore turned "the armored car" into "the
+armour car" and "grayer" into "grey". An adjective with `Degree` now takes
+-er or -est (with the six irregular comparatives listed in the code), and an
+adjective with `Tense=Past` takes the past participle, from the irregular
+dictionary when the lemma is there. Linting 82 texts with every enlint rule
+in en-GB before and after the change, 1,385 findings each, changed only
+dialect suggestions: "specialized" now gets "specialised" in place of
+"specialise", and the old tire entry's wrong "tyre" became "tyred". No other
+rule's suggestion changed.
+
 
 ### 2026-11-06, admit fronted degree adjectives before their subjects
 

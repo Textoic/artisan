@@ -680,4 +680,26 @@ describe("inflect", () => {
       "are",
     );
   });
+
+  it("adjectives take the comparative and superlative of their degree", () => {
+    const degree = (lemma: string, Degree: "Cmp" | "Sup") =>
+      inflect({ lemma, xpos: "ADJ", feats: { Degree } });
+    assert.equal(degree("grey", "Cmp"), "greyer");
+    assert.equal(degree("gray", "Sup"), "grayest");
+    assert.equal(degree("late", "Cmp"), "later");
+    assert.equal(degree("happy", "Sup"), "happiest");
+    assert.equal(degree("big", "Cmp"), "bigger");
+    assert.equal(degree("thin", "Sup"), "thinnest");
+    assert.equal(degree("good", "Cmp"), "better");
+    assert.equal(degree("bad", "Sup"), "worst");
+  });
+
+  it("participial adjectives take the past participle", () => {
+    const participle = (lemma: string) =>
+      inflect({ lemma, xpos: "ADJ", feats: { Tense: "Past" } });
+    assert.equal(participle("armour"), "armoured");
+    assert.equal(participle("standardise"), "standardised");
+    assert.equal(participle("plough"), "ploughed");
+    assert.equal(participle("break"), "broken");
+  });
 });
