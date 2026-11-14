@@ -89,7 +89,10 @@ const emojiSequenceRegExp = RegExp(
 
 const emoticonSymbols = `-%&@=′'*:;<>|?^(){}`;
 const emoticonCharacters = `dDpPoOcl38`;
-const emoticon = `(?:\\b[${emoticonCharacters}][${emoticonSymbols}]+|[${emoticonSymbols}]{2,}|[${emoticonSymbols}]+[${emoticonCharacters}](?:[${emoticonSymbols}]|\\b))|\\( '\\}\\{' \\)`;
+const typedDash = `(?:(?<=[\\p{L})\\]'"’”])-{2,3}(?!-)|(?<=[ \\t])-{2,3}(?=\\s|$))`;
+const emoticon = `(?:\\b[${emoticonCharacters}][${emoticonSymbols}]+|(?!${typedDash}|[)\\]'"’”]${typedDash})[${emoticonSymbols}]{2,}|[${emoticonSymbols}]+[${emoticonCharacters}](?:[${emoticonSymbols}]|\\b))|\\( '\\}\\{' \\)`;
+
+const typedDashRegExp = RegExp(typedDash, "gu");
 
 const interjection = `\\b(?:u?h?m+|[eg]r+m*|e+w+|[aou]{2,}g*h*|(?:h[ae]){2,})\\b`;
 
@@ -151,6 +154,7 @@ const patternsToTokens: [
   [midApostropheWordRegExp, {}],
   [tokenRegExp, {}],
   [symbolRegExp, { misc: { pos: { INTJ: 1 } } }],
+  [typedDashRegExp, { misc: { pos: { PUNCT: 1 } } }],
   [punctuationRegExp, { misc: { pos: { PUNCT: 1 } } }],
 ];
 

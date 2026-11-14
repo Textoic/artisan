@@ -15,6 +15,33 @@ the log. Date each one. Keep each entry to a single finding.
 Nor does routine history: git already records what changed and when.
 
 ## Log
+### 2026-11-14, a dash typed as two hyphens is punctuation
+
+Writers without an em dash key type "--" or "---" for it, and models told
+not to use the em dash do the same. The emoticon pattern in the tokenizer
+took any run of two or more of its symbols, "-" among them, so "--" came
+out as one INTJ token and the parser hung the clause after it as if no
+dash were there. enlint's dash rule never saw it.
+
+`typedDash` now names the runs that are dashes, and the emoticon pattern
+skips them. A run of two or three hyphens is a dash in two places only:
+
+- right after a letter, a closing bracket or a closing quote, whatever
+  follows ("Nihilism--which", "paused--(nervous)--and", "she--'no'",
+  "she--?");
+- with a space or tab before it and white space or the end after it
+  ("I asked -- that was it").
+
+Everything else stays as it was. A space then a letter is a command-line
+flag ("--force", "--watch"), digits on both sides are a range
+("10--12"), and a run at the start of a line is a markdown rule or front
+matter ("---"); all three still come out as INTJ. An independent review
+found the flag and range cases flagged by enlint under a first, broader
+version of this pattern. The parse of "I asked for the decision -- that
+was why." matches the parse with "—" token for token. A single "-"
+between spaces is unchanged: it keeps `PunctType=Dash` from the
+dictionary, while "--" carries no `PunctType`, exactly like "—".
+
 ### 2026-11-11, inflect gives adjectives their degree and their participle
 
 `inflect` returned the bare lemma for every adjective. enlint's

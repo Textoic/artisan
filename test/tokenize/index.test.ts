@@ -326,6 +326,66 @@ const tests = [
     "emoticons",
   ],
   [
+    "the decision -- that was it. Nihilism--which",
+    [
+      { id: 0, form: "the", misc: { at: 0 } },
+      { id: 1, form: "decision", misc: { at: 4 } },
+      { id: 2, form: "--", misc: { at: 13 } },
+      { id: 3, form: "that", misc: { at: 16 } },
+      { id: 4, form: "was", misc: { at: 21 } },
+      { id: 5, form: "it", misc: { at: 25 } },
+      { id: 6, form: ".", misc: { at: 27 } },
+      { id: 7, form: "Nihilism", misc: { at: 29 } },
+      { id: 8, form: "--", misc: { at: 37 } },
+      { id: 9, form: "which", misc: { at: 39 } },
+    ],
+    "a dash typed as two hyphens",
+  ],
+  [
+    "word--possibly ok :-- --) ----",
+    [
+      { id: 0, form: "word", misc: { at: 0 } },
+      { id: 1, form: "--", misc: { at: 4 } },
+      { id: 2, form: "possibly", misc: { at: 6 } },
+      { id: 3, form: "ok", misc: { at: 15 } },
+      { id: 4, form: ":--", misc: { at: 18 } },
+      { id: 5, form: "--)", misc: { at: 22 } },
+      { id: 6, form: "----", misc: { at: 26 } },
+    ],
+    "a typed dash before a word, beside hyphen emoticons",
+  ],
+  [
+    "paused--(nervous)--and she--'no' if she--?",
+    [
+      { id: 0, form: "paused", misc: { at: 0 } },
+      { id: 1, form: "--", misc: { at: 6 } },
+      { id: 2, form: "(", misc: { at: 8 } },
+      { id: 3, form: "nervous", misc: { at: 9 } },
+      { id: 4, form: ")", misc: { at: 16 } },
+      { id: 5, form: "--", misc: { at: 17 } },
+      { id: 6, form: "and", misc: { at: 19 } },
+      { id: 7, form: "she", misc: { at: 23 } },
+      { id: 8, form: "--", misc: { at: 26 } },
+      { id: 9, form: "'", misc: { at: 28 } },
+      { id: 10, form: "no", misc: { at: 29 } },
+      { id: 11, form: "'", misc: { at: 31 } },
+      { id: 12, form: "if", misc: { at: 33 } },
+      { id: 13, form: "she", misc: { at: 36 } },
+      { id: 14, form: "--", misc: { at: 39 } },
+      { id: 15, form: "?", misc: { at: 41 } },
+    ],
+    "a typed dash before a bracket, a quote or a question mark",
+  ],
+  [
+    "Title\n\n---\n\nBody",
+    [
+      { id: 0, form: "Title", misc: { at: 0 } },
+      { id: 1, form: "---", misc: { at: 7 } },
+      { id: 2, form: "Body", misc: { at: 12 } },
+    ],
+    "a line of three hyphens",
+  ],
+  [
     "From -1 to 1",
     [
       { id: 0, form: "From", misc: { at: 0 } },
@@ -885,6 +945,34 @@ describe("tokenize", () => {
         assert.equal(actual.form, expected.form);
         assert.equal(actual.misc.at, expected.misc.at);
       });
+    });
+  });
+});
+
+describe("tokenize: which double hyphens are dashes", () => {
+  const readingOf = (text: string, at: number) =>
+    tokenize(text, { dictionary }).find(({ misc }) => misc.at === at)?.misc
+      .pos;
+
+  [
+    ["I asked -- that was it", 8],
+    ["Nihilism--which", 8],
+    ["paused--(nervous)", 6],
+    ["(nervous)--and", 9],
+    ["if she--?", 6],
+  ].forEach(([text, at]) => {
+    it(`reads "${text}" as a dash`, () => {
+      assert.deepEqual(readingOf(String(text), Number(at)), { PUNCT: 1 });
+    });
+  });
+
+  [
+    ["Run it with --force", 12],
+    ["Pages 10--12", 8],
+    ["Title\n\n---\n\nBody", 7],
+  ].forEach(([text, at]) => {
+    it(`does not read "${text}" as a dash`, () => {
+      assert.notDeepEqual(readingOf(String(text), Number(at)), { PUNCT: 1 });
     });
   });
 });

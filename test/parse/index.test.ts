@@ -44,6 +44,22 @@ const tests = [
     "a sentence that does not interact with the stack",
   ],
   [
+    "I asked for the decision -- that was why.",
+    [
+      { id: 0, form: "I", xpos: "NOUN", head: 1 },
+      { id: 1, form: "asked", xpos: "VERB", head: -1 },
+      { id: 2, form: "for", xpos: "MARK", head: 1 },
+      { id: 3, form: "the", xpos: "ADJ", head: 4 },
+      { id: 4, form: "decision", xpos: "NOUN", head: 2 },
+      { id: 5, form: "--", xpos: "PUNCT", head: 1 },
+      { id: 6, form: "that", xpos: "NOUN", head: 7 },
+      { id: 7, form: "was", xpos: "VERB", head: 1 },
+      { id: 8, form: "why", xpos: "NOUN", head: 7 },
+      { id: 9, form: ".", xpos: "PUNCT", head: 7 },
+    ],
+    "a dash typed as two hyphens is punctuation like the em dash",
+  ],
+  [
     "She plays tennis",
     [
       { id: 0, form: "She", xpos: "NOUN", head: 1 },
