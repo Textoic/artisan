@@ -755,8 +755,8 @@ const nextTokenHeadsUnmarkedRelative = ({
   } = index + 2 < tokens.length ? tokens[index + 2] : END_TOKEN;
   return Boolean(
     aftPos.VERB &&
-      (aftTense === "Past" || aftVerbForm === "Part") &&
-      aft2Pos.MARK,
+    (aftTense === "Past" || aftVerbForm === "Part") &&
+    aft2Pos.MARK,
   );
 };
 
@@ -1723,8 +1723,7 @@ const canAnchorARelativeClause = (
 const unmarkedRelativeAntecedent = (args: RuleArgs) => {
   const before = hypothesisBefore(args);
   const relativeVerb = before[before.length - 1] as
-    | PartiallyParsedToken
-    | undefined;
+    PartiallyParsedToken | undefined;
   if (relativeVerb == null || !closesARelativeClause(relativeVerb)) {
     return undefined;
   }
@@ -2550,9 +2549,9 @@ const opensClauseBeforeVerb = ({
   ["START", "MARK", "PUNCT"].includes(String(foreTag)) &&
   Boolean(
     (aftPos.VERB && aftLemma === aftForm.toLowerCase()) ||
-      aftPronType === "Rel" ||
-      aftTense === "Past" ||
-      aftVerbForm === "Part",
+    aftPronType === "Rel" ||
+    aftTense === "Past" ||
+    aftVerbForm === "Part",
   );
 
 const verbIsNoun = (args: RuleArgs) => {

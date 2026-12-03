@@ -1,12 +1,5 @@
 export type PosTag =
-  | "NOUN"
-  | "VERB"
-  | "ADJ"
-  | "ADV"
-  | "MARK"
-  | "PUNCT"
-  | "INTJ"
-  | "X";
+  "NOUN" | "VERB" | "ADJ" | "ADV" | "MARK" | "PUNCT" | "INTJ" | "X";
 
 export type BoundaryTag = "START" | "END";
 

@@ -951,8 +951,7 @@ describe("tokenize", () => {
 
 describe("tokenize: which double hyphens are dashes", () => {
   const readingOf = (text: string, at: number) =>
-    tokenize(text, { dictionary }).find(({ misc }) => misc.at === at)?.misc
-      .pos;
+    tokenize(text, { dictionary }).find(({ misc }) => misc.at === at)?.misc.pos;
 
   [
     ["I asked -- that was it", 8],

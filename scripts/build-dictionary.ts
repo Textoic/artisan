@@ -365,7 +365,7 @@ const addFormsForTag = (
         add(
           dictionary,
           entry,
-          (isAWordOfItsOwn(form, xpos, entry)
+          isAWordOfItsOwn(form, xpos, entry)
             ? ownAdjectiveFeatures(entry)
             : createFeatures({
                 xpos,
@@ -374,7 +374,7 @@ const addFormsForTag = (
                 lemma: form,
                 form: entry,
                 alsoAdverb,
-              })) as LexicalProps,
+              }),
         ),
       );
   });

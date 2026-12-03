@@ -293,7 +293,7 @@ const mergedInto = (
 
   return {
     ...(merge(replaced, props) as ContextualToken),
-    feats: merge(replaced.feats, feats) as LexicalFeatures,
+    feats: merge(replaced.feats, feats),
     misc: mergedMisc as MiscContextProps,
   };
 };

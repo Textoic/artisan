@@ -602,8 +602,8 @@ const subjectHeadAllowsAttachment = (
     (!subjectAdpType && subjectConjType === "Sub") ||
     Boolean(
       subjectConjType &&
-        heads[head] !== -2 &&
-        tokens[heads[head]].xpos === "VERB",
+      heads[head] !== -2 &&
+      tokens[heads[head]].xpos === "VERB",
     );
   return !isGerund(tokens[head]) && isDelimited && headIsASubordinator;
 };
@@ -2823,8 +2823,8 @@ const isRightDelimitedMarker = (
   } = nextToken;
   return Boolean(
     nextTag === "END" ||
-      isTerminator(nextToken) ||
-      (AdpType && !ConjType && nextAdpType && !nextConjType),
+    isTerminator(nextToken) ||
+    (AdpType && !ConjType && nextAdpType && !nextConjType),
   );
 };
 
@@ -2905,8 +2905,8 @@ const chainsOntoThePrecedingMarker = ({ tokens, stack }: OracleArgs) => {
   } = tokens[stack[stack.length - 2]];
   return Boolean(
     lastAdpType &&
-      !lastConjType &&
-      ((AdpType && !ConjType) || (!AdpType && ConjType === "Sub")),
+    !lastConjType &&
+    ((AdpType && !ConjType) || (!AdpType && ConjType === "Sub")),
   );
 };
 

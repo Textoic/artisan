@@ -111,15 +111,18 @@ const hash = (string: string) => {
 };
 
 const arbitraryModel = (seed: number) =>
-  new Proxy({} as FeatureWeights, {
-    get: (_target, feature: string) =>
-      Object.fromEntries(
-        tags.map((tag) => [
-          tag,
-          ((hash(`${seed}:${feature}:${tag}`) % 2001) - 1000) / 100,
-        ]),
-      ),
-  });
+  new Proxy(
+    {},
+    {
+      get: (_target, feature: string) =>
+        Object.fromEntries(
+          tags.map((tag) => [
+            tag,
+            ((hash(`${seed}:${feature}:${tag}`) % 2001) - 1000) / 100,
+          ]),
+        ),
+    },
+  );
 
 const models: [name: string, weights: FeatureWeights | undefined][] = [
   ["no model", undefined],
