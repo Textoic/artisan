@@ -6661,6 +6661,8 @@ const demonymNouns = [
 
 const demonyms = [...demonymAdjectives, ...demonymNouns];
 
+export const verbsWordnetDoesNotList = new Set(["showcase"]);
+
 export default [
   ...numbers,
   ...units,

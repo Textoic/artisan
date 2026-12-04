@@ -117,3 +117,111 @@ describe("worth before a gerund", () => {
     }
   }
 });
+
+const bothModes = [
+  { mode: "model", weights },
+  { mode: "rules alone", weights: {} },
+] as const;
+
+const wordnetGapsAndMarkers = [
+  {
+    text: "The gallery showcases local artists.",
+    tags: { showcases: "VERB", artists: "NOUN" },
+  },
+  {
+    text: "The museum showcased her work.",
+    tags: { showcased: "VERB" },
+  },
+  {
+    text: "The algorithm played a role in shaping public opinion.",
+    tags: { in: "MARK", shaping: "VERB" },
+  },
+  {
+    text: "The new algorithm played a crucial role in reducing latency.",
+    tags: { in: "MARK", reducing: "VERB" },
+  },
+  {
+    text: "At that point in time, the market was volatile.",
+    tags: { that: "ADJ", point: "NOUN" },
+  },
+  {
+    text: "For that reason, we left early.",
+    tags: { that: "ADJ", reason: "NOUN" },
+  },
+  {
+    text: "Surely none of this can go public?",
+    tags: { this: "NOUN", can: "VERB" },
+  },
+  {
+    text: "I will appeal to those keeping us here.",
+    tags: { those: "NOUN" },
+  },
+  {
+    text: "But that sounds strange.",
+    tags: { that: "NOUN", sounds: "VERB" },
+  },
+  {
+    text: "His resignation added a layer of complexity to the merger talks.",
+    tags: { talks: "NOUN" },
+  },
+  {
+    text: "Then she replies.",
+    tags: { replies: "VERB" },
+  },
+];
+
+describe("verbs WordNet misses and prepositions before a gerund", () => {
+  bothModes.forEach(({ mode, weights: modeWeights }) => {
+    wordnetGapsAndMarkers.forEach(({ text, tags }) => {
+      it(`${text} (${mode})`, () => {
+        const tokens = nlp(text, { dictionary, weights: modeWeights }).flat();
+        for (const [form, tag] of Object.entries(tags)) {
+          assert.equal(
+            tokens.find((token) => token.form === form)?.xpos,
+            tag,
+            `"${form}" in "${text}"`,
+          );
+        }
+      });
+    });
+  });
+});
+
+const toTakesItsNoun = [
+  {
+    text: "Her commitment to excellence impressed the board.",
+    root: "impressed",
+    objectOfTo: "excellence",
+  },
+  {
+    text: "The road to success is long.",
+    root: "is",
+    objectOfTo: "success",
+  },
+  {
+    text: "The visit to Paris changed her.",
+    root: "changed",
+    objectOfTo: "Paris",
+  },
+];
+
+describe("a noun after a subject's 'to' is its object, not a clause subject", () => {
+  bothModes.forEach(({ mode, weights: modeWeights }) => {
+    toTakesItsNoun.forEach(({ text, root, objectOfTo }) => {
+      it(`${text} (${mode})`, () => {
+        const tokens = nlp(text, { dictionary, weights: modeWeights }).flat();
+        const to = tokens.findIndex(({ form }) => form === "to");
+        assert.equal(
+          tokens.find(({ head }) => head === -1)?.form,
+          root,
+          `root of "${text}"`,
+        );
+        assert.equal(
+          tokens.find(({ form }) => form === objectOfTo)?.head,
+          to,
+          `"${objectOfTo}" should hang from "to" in "${text}"`,
+        );
+      });
+    });
+  });
+});

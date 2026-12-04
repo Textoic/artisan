@@ -337,3 +337,12 @@ export const hasAppositivePunctuation = (
     delimiters === 2
   );
 };
+
+const subordinatorsWithoutASubject = new Set(["to"]);
+
+export const takesANounObject = ({
+  lemma,
+  feats: { AdpType, ConjType },
+}: Pick<PartiallyParsedToken, "lemma" | "feats">) =>
+  Boolean(AdpType) &&
+  (!ConjType || subordinatorsWithoutASubject.has(String(lemma).toLowerCase()));

@@ -24,6 +24,7 @@ import {
   isTerminator,
   isTimeModifier,
   negatesVerbGroup,
+  takesANounObject,
   takesObjectComplement,
   translativeDegree,
   verbsAreCompatible,
@@ -2191,7 +2192,7 @@ const nounIsMarkerObject = (
   const lastIndex = stack[stack.length - 2];
   const {
     xpos: lastTag,
-    feats: { AdpType: lastAdpType, ConjType: lastConjType },
+    feats: { ConjType: lastConjType },
   } = tokens[lastIndex];
   if (lastTag !== "MARK") {
     return false;
@@ -2211,7 +2212,7 @@ const nounIsMarkerObject = (
       index === tokens.length - 1,
     ) || belongToTheSameClause(tokens, heads, lastIndex, currentIndex);
   const licensedByTheMarker =
-    (lastAdpType && !lastConjType) ||
+    takesANounObject(tokens[lastIndex]) ||
     (lastConjType && conjunctionTakesTheNoun(args, nextToken));
   return Boolean(
     !markerAlreadyHasObject && isInTheSameClause && licensedByTheMarker,

@@ -15,6 +15,7 @@ import {
   isTimeModifier,
   negatesVerbGroup,
   tagOrder,
+  takesANounObject,
   takesObjectComplement,
   verbsAreCompatible,
 } from "../grammar/index.js";
@@ -31,6 +32,7 @@ import type {
   LexicalFeatures,
   NominalNumber,
   Step,
+  PosWeights,
 } from "../types.js";
 
 type RuleArgs = {
@@ -581,6 +583,34 @@ const determinesNominalThatCannotBeSubject = ({
   Object.keys(aftPos).every((xpos) => ["NOUN", "ADJ"].includes(xpos)) &&
   !canBeSubjectOfWhenTagging(tokens[index], tokens[index + 1]);
 
+const demonstratives = new Set(["this", "that", "these", "those"]);
+
+const clauseJoiners = new Set(["and", "but", "or", "nor", "yet", "so", "then"]);
+
+const isPrepositionOpeningAPhrase = ({
+  xpos,
+  lemma,
+  feats: { AdpType },
+}: PartiallyParsedToken) =>
+  xpos === "MARK" &&
+  AdpType === "Prep" &&
+  !clauseJoiners.has(String(lemma).toLowerCase());
+
+const isNounMoreThanVerb = ({
+  feats: { PronType },
+  misc: { pos = {} },
+}: PartiallyParsedToken) =>
+  PronType == null && (pos.NOUN ?? 0) > (pos.VERB ?? 0);
+
+const determinesObjectOfPreposition = ({
+  foreToken,
+  token: { lemma },
+  aftToken,
+}: RuleArgs) =>
+  isPrepositionOpeningAPhrase(foreToken) &&
+  demonstratives.has(String(lemma).toLowerCase()) &&
+  isNounMoreThanVerb(aftToken);
+
 const determinesFollowingWord = (args: RuleArgs) => {
   const {
     token: {
@@ -595,7 +625,8 @@ const determinesFollowingWord = (args: RuleArgs) => {
     isAccusativeDeterminerOfPlural(args) ||
     (["Tot", "Neg"].includes(String(PronType)) && Boolean(aftPronType)) ||
     (Boolean(Poss) && ["NOUN", "ADJ"].includes(String(aftTag))) ||
-    determinesNominalThatCannotBeSubject(args)
+    determinesNominalThatCannotBeSubject(args) ||
+    determinesObjectOfPreposition(args)
   );
 };
 
@@ -2520,20 +2551,52 @@ const disagreesWithStackSubject = ({
   );
 };
 
+const isPlainNominal = ({ xpos, feats: { PronType } }: PartiallyParsedToken) =>
+  (xpos === "NOUN" || xpos === "ADJ") && PronType == null;
+
+const nominalsBelowTheTop = (
+  stack: number[],
+  tokens: PartiallyParsedToken[],
+) => {
+  const below = stack.slice(0, -1);
+  const phraseLength = [...below]
+    .reverse()
+    .findIndex((index) => !isPlainNominal(tokens[index]));
+  const phraseStart = phraseLength === -1 ? 0 : below.length - phraseLength;
+  return {
+    opener: phraseStart === 0 ? UNKNOWN_TOKEN : tokens[below[phraseStart - 1]],
+    phrase: below.slice(phraseStart),
+  };
+};
+
+const hasDeterminer = (
+  heads: number[],
+  tokens: PartiallyParsedToken[],
+  index: number,
+) =>
+  heads.some(
+    (head, child) =>
+      head === index &&
+      tokens[child].xpos === "ADJ" &&
+      tokens[child].feats.PronType != null,
+  );
+
 const closesPrepositionalPhrase = ({
   stack,
+  heads,
   tokens,
   aftToken: { xpos: aftTag },
 }: RuleArgs) => {
-  const {
-    xpos: stackHeadTag,
-    feats: { AdpType: stackHeadAdpType, ConjType: stackHeadConjType },
-  } = stackHeadOr(stack, tokens, UNKNOWN_TOKEN, 3);
+  if (stack.length < 3 || !["END", "PUNCT"].includes(String(aftTag))) {
+    return false;
+  }
+
+  const { opener, phrase } = nominalsBelowTheTop(stack, tokens);
   return (
-    stackHeadTag === "MARK" &&
-    Boolean(stackHeadAdpType) &&
-    !stackHeadConjType &&
-    ["END", "PUNCT"].includes(String(aftTag))
+    opener.xpos === "MARK" &&
+    takesANounObject(opener) &&
+    (phrase.length === 0 ||
+      phrase.some((index) => hasDeterminer(heads, tokens, index)))
   );
 };
 
@@ -3641,19 +3704,27 @@ const isPrecededByDeterminedNoun = (taggedWindow: PartiallyParsedToken[]) => {
   return false;
 };
 
+const isNearlyAlwaysMarker = (pos: PosWeights) => (pos.MARK ?? 0) >= 0.9;
+
+const isPresentParticiple = ({ Tense, VerbForm }: LexicalFeatures) =>
+  VerbForm === "Part" && Tense === "Pres";
+
 const isNounNotMarker = ({
   token: {
     misc: { pos },
   },
-  aftToken: {
-    feats: { Tense: aftTense, VerbForm: aftVerbForm },
-  },
+  aftToken: { feats: aftFeats },
   taggedWindow,
 }: RuleArgs) => {
   if (!pos.NOUN) {
     return false;
   }
 
+  if (isNearlyAlwaysMarker(pos) && isPresentParticiple(aftFeats)) {
+    return false;
+  }
+
+  const { Tense: aftTense, VerbForm: aftVerbForm } = aftFeats;
   return (
     isPrecededByDeterminedNoun(taggedWindow) &&
     (aftVerbForm === "Part" || (aftTense === "Past" && aftVerbForm !== "Fin"))

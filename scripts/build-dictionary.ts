@@ -1,6 +1,8 @@
 /* eslint-disable guard-for-in */
 import { createWriteStream, readFileSync } from "fs";
-import handpickedWords from "./handpicked-words.js";
+import handpickedWords, {
+  verbsWordnetDoesNotList,
+} from "./handpicked-words.js";
 import lemmatize from "../src/lemmatize/index.js";
 import type {
   Dictionary,
@@ -291,11 +293,12 @@ const dropTagsWordnetDoesNotList = (form: string) => {
     return;
   }
 
-  tags.forEach((xpos) => {
-    if (!synonyms[form][xpos]) {
+  tags
+    .filter((xpos) => !synonyms[form][xpos])
+    .filter((xpos) => !(xpos === "VERB" && verbsWordnetDoesNotList.has(form)))
+    .forEach((xpos) => {
       delete inflections[form][xpos];
-    }
-  });
+    });
 };
 
 const dropTheWeakerModifierReading = (

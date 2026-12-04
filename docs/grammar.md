@@ -66,7 +66,7 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 13 | `n-right-headed-adv` | veto | pronoun-type word before an ADV with a noun two back |
 | 14 | `invalid-n-after-pro` | veto | a common noun directly after a non-accusative pronoun — "she book" is no noun phrase |
 | 15 | `n-is-negated-det` | veto | a quantifier between a negator and a noun determines the noun — "not *all* cases" |
-| 16 | `n-is-det` | veto | a PronType word with an agreeing noun later that it determines — see the leading-quantifier trap |
+| 16 | `n-is-det` | veto | a PronType word with an agreeing noun later that it determines — see the leading-quantifier trap; also a demonstrative after a phrase-opening preposition, before a word more often a noun than a verb ("at that point") |
 | 17 | `n-is-adj` | veto | a verb's adjective object, an adjective between determiner and noun, or an adverb-modified predicate |
 | 18 | `n-is-marker` | veto | MARK-capable (non-relative) whose left context is a verb/marker/punct with no adjective between |
 | 19 | `n-invalid-pro-after-n` | veto | a pronoun right after a noun, when it can't head a relative and no verb follows |
@@ -140,7 +140,7 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | – | `mark-is-modal-complement` | veto | same predicate as `n-is-modal-complement`: a base form directly after a modal is its verb ("you can *save* $200") |
 | 2 | `mark-is-be-verb` | veto | 's that must be "is": he/she/it before, or the clause after needs a verb |
 | 3 | `mark-is-verb` | veto | "like" before a marker or after an adverb; any verb-capable word after do-support |
-| 4 | `mark-is-noun` | veto | NOUN-capable after a determined noun, before a participle — it is the noun |
+| 4 | `mark-is-noun` | veto | NOUN-capable after a determined noun, before a participle — it is the noun; not for a word that is a marker 90% of the time before a present participle ("a role in shaping") |
 | 5 | `mark-relative-pro` | veto | a relative word with nothing to relate back to stands in for a noun — see the traps |
 | 6 | `is-adverb-not-marker` | veto | ADV-capable before a past verb or an ADJ/ADV — "then" before a verb stays an adverb |
 | 7 | `mark-post-after-v` | veto | a postposition directly after a verb marks nothing there |

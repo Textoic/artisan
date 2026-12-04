@@ -15,6 +15,60 @@ the log. Date each one. Keep each entry to a single finding.
 Nor does routine history: git already records what changed and when.
 
 ## Log
+
+### 2026-12-04, four parse faults found by enlint's example replay
+
+Each was measured on the gold set (model and rules alone), the rule audit, and
+a `form/xpos/head` snapshot of 16,008 sentences of the author's writing in
+`textoic/style` and `textoic/writing`.
+
+| change | gold, model | gold, rules | audit right | `npm test` |
+| --- | --- | --- | --- | --- |
+| before | 5783/6132 | 5757/6132 | 1709 | 752 |
+| "showcase" is a verb | 5783 | 5757 | 1709 | |
+| `mark-is-noun` spares a preposition before "-ing" | 5783 | 5757 | 1709 | |
+| a demonstrative after a preposition determines | 5783 | 5759 | 1709 | |
+| "to" takes its noun; a plural ends its phrase | 5783 | 5761 | 1709 | 780 |
+
+(The loop counts every token of the gold sentences whose token count matches,
+so the "before" row differs from the 2026-10-06 table by a few tokens.)
+
+- **"showcase".** WordNet lists it only as a noun, so
+  `dropTagsWordnetDoesNotList` threw away its verb forms and "showcased" had no
+  part of speech at all. `verbsWordnetDoesNotList` in
+  `scripts/handpicked-words.ts` keeps the verb reading. Of 902 words that step
+  strips of VERB, most are right ("story", "king"); only "showcase" is named by
+  an enlint verb selector. The snapshot did not move.
+- **`mark-is-noun`** made "in" a noun in "a role in shaping". A word that is a
+  marker at least 90% of the time ("in", "past", "bar", "when") now stays one
+  before a present participle. The 90% is there because "round" (MARK 0.40)
+  moved from one wrong tag to another in "a small round carving". One snapshot
+  sentence changed: "No point in lamenting", now right.
+- **Demonstratives.** With no weights, "At that point in time" read "that" as
+  a pronoun and "point" as its verb. After a preposition that opens a phrase
+  (not "and", "but", "or", "nor", "yet", "so", "then"), a demonstrative followed
+  by a word more often a noun than a verb now determines it. The snapshot moved
+  14 sentences (model) and 22 (rules), all to the right reading ("of that small
+  tribe", "To that end"). The first version had no noun-versus-verb test and
+  broke "none of this can go public" and "But that sounds"; those are now tests.
+- **"to".** `to` carries `ConjType=Sub` for the infinitive, and
+  `nounIsMarkerObject` kept the noun after a subordinator open in case a clause
+  followed. So "Her commitment to excellence impressed the board" hung
+  "impressed" under "to". "to" never takes a clause with a subject, so it now
+  takes its noun like "of" (`takesANounObject` in `src/grammar`). No tag moved,
+  but heads moved in 184 snapshot sentences. No script scores heads, so two
+  counts stand in: sentences rooted on a verb rose from 13,337 to 13,352
+  (model) and 13,394 to 13,412 (rules); nouns hung from the "to" before them
+  rose from 1,499 to 1,634 of 1,776 (model) and 1,543 to 1,692 of 1,865
+  (rules). A hand sample was mostly right ("listen to this capitalist pig's
+  lies", "stood up to him") with some losses: "The people listening to her
+  smiled" now roots on "people".
+- **A plural that ends a prepositional phrase** (`closesPrepositionalPhrase`)
+  only looked at the word right below it on the stack, so "to the merger
+  talks." left "talks" a verb. It now looks past plain nouns and adjectives,
+  but only when one of them has a determiner, and never past a pronoun ("By the
+  knife it ends", "Then she replies" stay verbs). One rules-alone sentence went
+  wrong: "what going to war means?" now makes "means" a noun.
 ### 2026-11-14, a dash typed as two hyphens is punctuation
 
 Writers without an em dash key type "--" or "---" for it, and models told
