@@ -16,6 +16,22 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-04, artisan reads weights.json itself and refuses what it cannot read
+
+`weights.json` stores `{ featureSet, weights }`. The `weights` option took only
+the inner object, so every consumer unwrapped the file by hand. Two did not
+(enlint's `scripts/nlp.ts` and textoic-skill's `src/nlp.ts`): they passed the
+whole file, no feature matched, and artisan tagged with the rules alone
+without a word. Since 2026-09 enlint's tests and the agent skill ran a
+different parser from the site and the editors.
+
+`modelWeights` in `src/model.ts` now takes either the file as shipped or the
+inner weights. It throws on a feature set other than `FEATURE_SET_VERSION`
+and on anything that is not weights. Leaving the option out is the only way
+to tag with the rules alone. The checked result is cached per object, so a
+long-lived parser checks the 6,260 features once.
+
+
 ### 2026-12-04, four parse faults found by enlint's example replay
 
 Each was measured on the gold set (model and rules alone), the rule audit, and
