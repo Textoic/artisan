@@ -16,6 +16,56 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-04, the trained model's tags against the grammar
+
+When enlint's tests started using the trained model, 15 failed. Each was a
+word the model tagged against a rule a grammar book would state. The model
+picks among the tags the rules allow, so each fix is a rule that stops
+allowing the wrong one, or a dictionary entry that never had the right one.
+Measured on the gold set, the rule audit and the 16,007-sentence snapshot of
+the owner's writing (`textoic/style`, `textoic/writing`):
+
+| | gold, model | gold, rules | audit right |
+| --- | --- | --- | --- |
+| before | 5783/6132 | 5761/6132 | 1709 |
+| after | 5785/6132 | 5759/6132 | 1709 |
+
+The snapshot changed in 244 sentences with the model, nearly all to the right
+reading: 91 noun-to-verb ("tried to *sleep*", "managed to *escape*", "Someone
+has to *act*", "My head *hurts*") and 90 adjective-to-verb ("has *come*
+back", "have *become* tired").
+
+- **After "to"** the model read a bare verb as a noun whenever a noun
+  followed ("to push *boundaries*"), because its features do not tell
+  infinitive "to" from the preposition. In the gold set an ambiguous word
+  after "to" is a verb 63 times in 65. `n-is-bare-verb-after-to` vetoes the
+  noun when the dictionary leans verb, except after "went", "put", "due",
+  "thanks", a reflexive and similar words. Wrongly changed: "a tool to help
+  spread" (spread became a noun).
+- **"become", "come", "overcome", "run"** and ten more spell the past
+  participle like the base, and `build-dictionary` gave every past participle
+  an adjective reading. "come" was 36% adjective. Those participles no longer
+  get one. "beat" loses the informal "I'm beat".
+- **One finite verb** (`isTheOnlyFiniteVerb`) now lets the subject carry
+  prepositional phrases, takes a demonstrative pronoun as subject, ignores
+  words after a subordinator or an article, and `hurt`, `reset`, `forecast`
+  and eleven others join the verbs whose past is the base form.
+- **Small vetoes**: a participle after "as", a plural before "are"/"were", an
+  adjective listed by comma after "be", "next" before a noun, and a word
+  between an article and the phrase's end is not the last possible verb after
+  a degree-2 marker.
+- **Attachment**: a plain adjective no longer takes a noun to its right across
+  a preposition or an article ("clear to me the *strategy*"). 47 snapshot
+  sentences moved, mostly to the right head ("Democracy is *weak*", "I come
+  *closer*").
+
+Rules alone lost two gold tokens: "a factory *reset*" (now able to agree with
+any subject) and "you only provided *answers*" (where "provided" was already
+tagged MARK). Two broader attempts were measured and dropped: settling every
+noun after an article before tagging moved 118 sentences' heads, mostly
+worse, and refusing compounds across an adverb took "She simply *smiles*"
+off its root.
+
 ### 2026-12-04, artisan reads weights.json itself and refuses what it cannot read
 
 `weights.json` stores `{ featureSet, weights }`. The `weights` option took only

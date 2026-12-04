@@ -174,6 +174,7 @@ const verbFeaturesFromSuffix = (lemma: string, form: string) => {
 const verbFeaturesByPosition: Record<string, object> = {
   "1/4": { pos: { VERB: 1 }, VerbForm: "Fin", Tense: "Past" },
   "2/4": { pos: { VERB: 1, ADJ: 1 }, VerbForm: "Part", Tense: "Past" },
+  "2/4 like the base": { pos: { VERB: 1 }, VerbForm: "Part", Tense: "Past" },
   "2/3": { pos: { VERB: 1, ADJ: 1 }, VerbForm: "Part", Tense: "Pres" },
   "3/4": { pos: { VERB: 1, ADJ: 1 }, VerbForm: "Part", Tense: "Pres" },
   "3/3": { pos: { VERB: 1 }, VerbForm: "Fin", Tense: "Pres", Person: 3 },
@@ -189,7 +190,10 @@ const verbFeatures = (position: string, lemma: string, form: string) => {
     };
   }
 
-  const known = verbFeaturesByPosition[position];
+  const known =
+    verbFeaturesByPosition[
+      position === "2/4" && form === lemma ? "2/4 like the base" : position
+    ];
   return known == null
     ? verbFeaturesFromSuffix(lemma, form)
     : { ...known, lemma };
@@ -242,24 +246,38 @@ const irregularVerbsSamePastAsInfinitive = [
   "cost",
   "cut",
   "fit",
+  "forecast",
   "hit",
+  "hurt",
   "input",
   "let",
+  "misread",
+  "offset",
+  "outbid",
   "preset",
+  "proofread",
   "put",
   "quit",
   "read",
+  "recast",
+  "reread",
+  "reset",
   "rid",
   "set",
   "shed",
   "shut",
   "slit",
+  "spit",
   "split",
   "spread",
   "sublet",
+  "sweat",
   "thrust",
+  "typeset",
+  "undercut",
   "upset",
   "wed",
+  "wet",
 ];
 
 const handpickedForms = new Set(

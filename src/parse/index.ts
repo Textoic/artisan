@@ -2031,6 +2031,20 @@ const nounJoinsTheNounBefore = (
   );
 };
 
+const separatesAnAdjectiveFromItsNoun = ({
+  xpos,
+  feats: { AdpType, PronType },
+}: PartiallyParsedToken) =>
+  (xpos === "MARK" && AdpType != null) || PronType === "Art";
+
+const isCutOffFromTheNoun = (
+  tokens: PartiallyParsedToken[],
+  adjective: number,
+  noun: number,
+) =>
+  tokens[adjective].feats.PronType == null &&
+  tokens.slice(adjective + 1, noun).some(separatesAnAdjectiveFromItsNoun);
+
 const nounAttachesLeftward = (
   args: OracleArgs,
   nextToken: PartiallyParsedToken,
@@ -2045,7 +2059,8 @@ const nounAttachesLeftward = (
   return (
     !isAncestor(heads, currentIndex, lastIndex) &&
     nounCanBeModified(args) &&
-    (lastTag === "ADJ" ||
+    ((lastTag === "ADJ" &&
+      !isCutOffFromTheNoun(tokens, lastIndex, currentIndex)) ||
       (lastTag === "ADV" && adverbClosesTheNounPhrase(args, nextToken)) ||
       headIsPostposition ||
       (lastTag === "NOUN" && nounJoinsTheNounBefore(args, nextToken)))

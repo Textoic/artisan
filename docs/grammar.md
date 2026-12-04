@@ -43,7 +43,7 @@ The tagger (`src/tag/index.ts`, called as `tagChain` from the parser) resolves o
 
 PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a `parentDirection` carried by an allowing rule is stamped on the token, but see the [traps](#known-collisions-and-traps) — only `"L"` is ever read.
 
-### The NOUN list (29 rules)
+### The NOUN list (40 rules)
 
 "Can this word act as NOUN here?" Veto rules mostly mean "this word is really a verb / determiner / marker".
 
@@ -63,6 +63,7 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 10 | `n-is-object-complement-v` | veto | bare form after \[object-complement verb + object\] on the stack — "she made John *blush*" |
 | 11 | `n-mod-before-v` | veto | a modal or "do" directly before a bare present finite is the auxiliary, not a noun |
 | 12 | `n-is-infinitive` | veto | VERB accepted, bare first-person present, followed by its own argument, not governed by a determiner/preposition |
+| – | `n-is-bare-verb-after-to` | veto | a bare form right after "to" that leans verb in the dictionary (verb ≥ noun) — "aims to *push*", "began to *thrum*"; not after "went", "put", "due", "thanks", "according", a reflexive and a few more (`wordsBeforeANounTo`), nor in "time to time" |
 | 13 | `n-right-headed-adv` | veto | pronoun-type word before an ADV with a noun two back |
 | 14 | `invalid-n-after-pro` | veto | a common noun directly after a non-accusative pronoun — "she book" is no noun phrase |
 | 15 | `n-is-negated-det` | veto | a quantifier between a negator and a noun determines the noun — "not *all* cases" |
@@ -81,11 +82,12 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 28 | `n-right-delimited` | allow, head L | before MARK/END/boundary, not after another noun |
 | 29 | `n-rel-clause-mark-pronoun` | allow, head R | a marker-omitting pronoun after a noun — "the man ~~that~~ *someone* saw" |
 
-### The VERB list (13 rules)
+### The VERB list (16 rules)
 
 | # | id | verdict | question |
 |---|----|---------|----------|
 | – | `v-is-only-finite-verb` | allow | same predicate as `n-is-only-finite-verb`; it runs first so the vetoes below cannot leave the sentence verbless |
+| – | `v-is-plural-subject-of-be` | veto | a plural noun-capable word directly before "are" or "were" is its subject — "that *costs* were too high" |
 | 1 | `v-is-pos-mark` | veto | 's after a substantive noun when *either* side rejects a be-verb (an incompatible verb on the left, or a clause on the right that refuses one) — possessive |
 | 2 | `v-is-invalid-after-mark-1` | veto | an object-less preposition earlier needs this word as its noun |
 | 3 | `v-is-noun` | veto | gerund with no verbal support; disagrees with the stack subject; plural closing a PP or opening a clause; singular under a determiner |
@@ -100,10 +102,11 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 12 | `v-is-past-subj` | veto | noun-capable word before a finite past verb, with no other noun in the run to be its subject |
 | 13 | `v-object` | allow, head L | a compatible complement: after "be", or a perfect/passive participle or bare infinitive of the verb behind (adverbs skipped) |
 
-### The ADJ list (13 rules)
+### The ADJ list (19 rules)
 
 | # | id | verdict | question |
 |---|----|---------|----------|
+| – | `adj-is-participle-after-as` | veto | a past participle right after "as", before a word that cannot be a noun and is not "as" — "as *mentioned* earlier", "as *expected*," |
 | 1 | `adj-is-adv` | veto | ADV-capable before an ADJ/ADV — it modifies, so it is the adverb |
 | 2 | `inv-adj-after-n` | veto | before VERB/END behind a left-headed noun phrase — nothing left for it to modify |
 | 3 | `adj-incompatible-Number` | veto | a determiner whose Number disagrees with the nominal ahead — "this cars" |
@@ -118,10 +121,12 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 12 | `adj-after-adj` | allow | previous word is ADJ — adjective chain |
 | 13 | `adj-det` | allow, head R | any PronType word — determiner of what follows |
 
-### The ADV list (9 rules)
+### The ADV list (12 rules)
 
 | # | id | verdict | question |
 |---|----|---------|----------|
+| – | `adv-is-listed-with-adj` | veto | after a form of "be", followed by a comma and a word that can only be an adjective — "was *clear*, concise" |
+| – | `adv-is-sequence-adj-before-noun` | veto | "next" before a noun-capable word that is not a pronoun — "*next* quarter" |
 | 1 | `adv-is-subj` | veto | NOUN-capable at a clause start directly before a verb — subject |
 | 2 | `adv-is-adj` | veto | ADJ accepted and a noun follows |
 | 3 | `adv-is-verb-object` | veto | NOUN accepted, a verb below on the stack, next word can't be ADJ/ADV — direct object |
@@ -298,7 +303,7 @@ An active relative clause is left alone. "The girl who paints *houses* lives her
 
 ### One finite verb to a sentence
 
-When a sentence opens with one noun phrase and exactly one word in it can be a finite verb, that word is the verb: "Only the total *matters*.", "Both *matter*.", "Details *matter*." `isTheOnlyFiniteVerb` requires every word before to be a noun, an adjective or an adverb, the word directly before to be able to head a subject (a noun reading and no determiner use, or "both"/"all"), and no other word to carry a finite or modal reading. The subject head must be a noun more often than anything else, or sit under a determiner ("the *total*"); "Best *wishes*" and "Quick *wins*" fail that test. The word itself must be a verb more often than a noun by its dictionary weights. Without that, every two-word heading became a clause: "Performance *issues*", "Test *results*", "Customer *reviews*". "matters" (0.75 verb) and "beats" (0.85) pass; "issues" (0.22) and "results" (0.19) do not. A word with a past verb reading counts as a finite verb whatever the current hypothesis calls it: in "The 2008 crash left an indelible mark" the model reads "left" as an adverb, and without this test "mark" became the verb. A gerund subject ("Being consistent matters more") is left to the model; allowing one made verbs out of the nouns in tweet fragments ("Like making *calls*", "the 4.0 numbering *leap*"), five gold tokens for one.
+When a sentence opens with one noun phrase and exactly one word in it can be a finite verb, that word is the verb: "Only the total *matters*.", "Both *matter*.", "Details *matter*." `isTheOnlyFiniteVerb` requires every word before to be a noun, an adjective or an adverb, the word directly before to be able to head a subject (a noun reading and no determiner use, or "both"/"all"), and no other word to carry a finite or modal reading. The subject head must be a noun more often than anything else, or sit under a determiner ("the *total*"); "Best *wishes*" and "Quick *wins*" fail that test. The subject may carry prepositional phrases ("Questions of cost *loom* large"): `subjectPhrase` splits the words before at plain prepositions, and agreement is checked against the first phrase, not the last noun. A demonstrative pronoun heads a subject ("That *hurt* more than I expected"). Words after a subordinator ("than", "because", "if") belong to another clause and are not counted as rival verbs, nor is a word right after an article ("skips a *beat*"). The word itself must be a verb more often than a noun by its dictionary weights. Without that, every two-word heading became a clause: "Performance *issues*", "Test *results*", "Customer *reviews*". "matters" (0.75 verb) and "beats" (0.85) pass; "issues" (0.22) and "results" (0.19) do not. A word with a past verb reading counts as a finite verb whatever the current hypothesis calls it: in "The 2008 crash left an indelible mark" the model reads "left" as an adverb, and without this test "mark" became the verb. A gerund subject ("Being consistent matters more") is left to the model; allowing one made verbs out of the nouns in tweet fragments ("Like making *calls*", "the 4.0 numbering *leap*"), five gold tokens for one.
 
 ### The verb that do-support needs
 
@@ -308,7 +313,7 @@ The rule exists because "matter" is hand-weighted as a noun first (`NOUN 0.6`, `
 
 ### Invariant verbs agree with any subject
 
-"beat", "put", "cut", "hit", "set", "let", "read" and twenty others spell the past like the base form, so the dictionary gives them `Tense=Pres`, `VerbForm=Fin` and no `Person`. `canBeSubjectOfWhenTagging` read the missing `Person` as "agrees with nothing", and "The Lakers *beat* the Celtics" lost its verb to `v-after-right-adj`. The parser's `cannotBeSubjectWhenParsing` already read it as "cannot be ruled out". The tagger now does the same. The cost, under the rules alone: "A tax *cut* helps everyone" tags "cut" VERB and "helps" NOUN, because `v-is-noun` can no longer reject "cut" for disagreeing with "tax". The model still picks NOUN there.
+"beat", "put", "cut", "hit", "set", "let", "read", "hurt" and thirty others spell the past like the base form, so the dictionary gives them `Tense=Pres`, `VerbForm=Fin` and no `Person`. `canBeSubjectOfWhenTagging` read the missing `Person` as "agrees with nothing", and "The Lakers *beat* the Celtics" lost its verb to `v-after-right-adj`. The parser's `cannotBeSubjectWhenParsing` already read it as "cannot be ruled out". The tagger now does the same. The cost, under the rules alone: "A tax *cut* helps everyone" tags "cut" VERB and "helps" NOUN, because `v-is-noun` can no longer reject "cut" for disagreeing with "tax". The model still picks NOUN there.
 
 ### Negation
 

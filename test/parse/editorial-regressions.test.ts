@@ -225,3 +225,82 @@ describe("a noun after a subject's 'to' is its object, not a clause subject", ()
     });
   });
 });
+
+const modelOverrides = [
+  {
+    text: "The team aims to push boundaries in renewable energy.",
+    tags: { push: "VERB", boundaries: "NOUN" },
+  },
+  { text: "The engine began to thrum quietly.", tags: { thrum: "VERB" } },
+  { text: "He tried to sleep.", tags: { sleep: "VERB" } },
+  { text: "He went to sleep.", tags: { sleep: "NOUN" }, modelOnly: true },
+  {
+    text: "He cried himself to sleep.",
+    tags: { sleep: "NOUN" },
+    modelOnly: true,
+  },
+  { text: "We are going to waste away.", tags: { waste: "VERB" } },
+  { text: "Questions of cost loom large.", tags: { loom: "VERB" } },
+  { text: "My heart skips a beat.", tags: { skips: "VERB", beat: "NOUN" } },
+  {
+    text: "We watched the metal become cold after the fire died.",
+    tags: { metal: "NOUN", become: "VERB", cold: "ADJ" },
+  },
+  { text: "Winter has come.", tags: { come: "VERB" } },
+  {
+    text: "That last one is because the budget gate sizes wallets from the run.",
+    tags: { sizes: "VERB", run: "NOUN" },
+  },
+  {
+    text: "We need to revisit the budget, as mentioned earlier.",
+    tags: { mentioned: "VERB" },
+  },
+  {
+    text: "The board rejected the proposal on the grounds that costs were too high.",
+    tags: { costs: "NOUN", were: "VERB" },
+  },
+  {
+    text: "It was clear, concise, and compelling.",
+    tags: { clear: "ADJ", concise: "ADJ" },
+  },
+  {
+    text: "That hurt more than I expected.",
+    tags: { That: "NOUN", hurt: "VERB" },
+  },
+  { text: "I'll be up for reelection next term.", tags: { next: "ADJ" } },
+  {
+    text: "After reviewing the data, it is clear to me the strategy failed.",
+    tags: { clear: "ADJ" },
+    heads: { clear: "is" },
+    modelOnly: true,
+  },
+  {
+    text: "We will introduce the feature for the first time next quarter.",
+    tags: { next: "ADJ" },
+    heads: { time: "for" },
+  },
+];
+
+describe("words the trained model tagged against the grammar", () => {
+  bothModes.forEach(({ mode, weights: modeWeights }) => {
+    modelOverrides.forEach(({ text, tags, heads = {}, modelOnly }) => {
+      if (modelOnly === true && mode !== "model") {
+        return;
+      }
+
+      it(`${text} (${mode})`, () => {
+        const tokens = nlp(text, { dictionary, weights: modeWeights }).flat();
+        const find = (form: string) =>
+          tokens.find((token) => token.form === form);
+        for (const [form, tag] of Object.entries(tags)) {
+          assert.equal(find(form)?.xpos, tag, `"${form}" in "${text}"`);
+        }
+
+        for (const [form, head] of Object.entries(heads)) {
+          const { head: index = -1 } = find(form) ?? {};
+          assert.equal(tokens[index]?.form, head, `head of "${form}"`);
+        }
+      });
+    });
+  });
+});

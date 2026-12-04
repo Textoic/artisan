@@ -1043,6 +1043,75 @@ const isInfinitiveVerb = (args: RuleArgs) => {
   );
 };
 
+const wordsBeforeANounTo = new Set([
+  "according",
+  "addition",
+  "back",
+  "close",
+  "compared",
+  "contrary",
+  "drift",
+  "due",
+  "go",
+  "goes",
+  "gone",
+  "herself",
+  "himself",
+  "itself",
+  "lull",
+  "myself",
+  "next",
+  "opposed",
+  "ourselves",
+  "owing",
+  "prior",
+  "put",
+  "reference",
+  "regard",
+  "related",
+  "relation",
+  "respect",
+  "return",
+  "similar",
+  "surrender",
+  "thanks",
+  "themselves",
+  "wend",
+  "went",
+  "yourself",
+  "yourselves",
+]);
+
+const leansVerb = ({ misc: { pos } }: PartiallyParsedToken) =>
+  (pos.VERB ?? 0) >= (pos.NOUN ?? 0);
+
+const isBareVerbAfterInfinitiveTo = ({
+  steps,
+  token,
+  foreToken,
+  tokens,
+  index,
+}: RuleArgs) => {
+  const { form, lemma } = token;
+  if (
+    index < 2 ||
+    foreToken.form.toLowerCase() !== "to" ||
+    form !== lemma ||
+    !steps.some(({ xpos }) => xpos === "VERB") ||
+    !leansVerb(token)
+  ) {
+    return false;
+  }
+
+  const before = tokens[index - 2];
+  const beforeForm = before.form.toLowerCase();
+  const takesANounAfterTo =
+    beforeForm !== "going" &&
+    (wordsBeforeANounTo.has(beforeForm) ||
+      wordsBeforeANounTo.has(String(before.lemma)));
+  return !takesANounAfterTo && before.lemma !== lemma;
+};
+
 const isModalOrPseudoAuxiliaryBeforeVerb = ({
   token: {
     form,
@@ -1361,6 +1430,14 @@ const isImmediatelyAfterDegree2Marker = (
   return false;
 };
 
+const followsAnArticle = (tokens: PartiallyParsedToken[], index: number) =>
+  tokens[index].feats.PronType === "Art";
+
+const closesAnArticlePhrase = (tokens: PartiallyParsedToken[], index: number) =>
+  followsAnArticle(tokens, index - 1) &&
+  (index + 1 === tokens.length ||
+    isPhraseBoundaryType(tokens[index + 1].feats.PunctType));
+
 const isLastPossibleVerbAfterDegree2Marker = ({
   taggedWindow,
   tokens,
@@ -1376,7 +1453,7 @@ const isLastPossibleVerbAfterDegree2Marker = ({
       misc: { pos },
       feats: { PunctType },
     } = tokens[currentIndex];
-    if (pos.VERB) {
+    if (pos.VERB && !closesAnArticlePhrase(tokens, currentIndex)) {
       return false;
     }
 
@@ -1879,29 +1956,73 @@ const canHeadASubject = (before: PartiallyParsedToken[]) => {
   const isDetermined = before.slice(0, -1).some(isDeterminerWord);
   return (
     head.feats.PronType === "Tot" ||
+    (head.feats.PronType === "Dem" && head.xpos === "NOUN") ||
     (!isDeterminerWord(head) &&
       (isMostlyANoun(head) || (isDetermined && Boolean(head.misc.pos?.NOUN))))
   );
 };
 
-const opensWithOneNounPhrase = (before: PartiallyParsedToken[]) =>
-  before.every(({ xpos }) => ["NOUN", "ADJ", "ADV"].includes(String(xpos)));
+const isNominalPart = ({ xpos }: PartiallyParsedToken) =>
+  ["NOUN", "ADJ", "ADV"].includes(String(xpos));
+
+const isPlainPreposition = (token: PartiallyParsedToken) =>
+  token.xpos === "MARK" &&
+  Boolean(token.feats.AdpType) &&
+  !token.feats.ConjType;
+
+const nounPhrasesBetweenPrepositions = (before: PartiallyParsedToken[]) =>
+  before.reduce<PartiallyParsedToken[][] | undefined>(
+    (phrases, token) => {
+      if (phrases == null) {
+        return undefined;
+      }
+
+      if (isPlainPreposition(token)) {
+        return [...phrases, []];
+      }
+
+      return isNominalPart(token)
+        ? [...phrases.slice(0, -1), [...phrases[phrases.length - 1], token]]
+        : undefined;
+    },
+    [[]],
+  );
+
+const subjectPhrase = (before: PartiallyParsedToken[]) => {
+  const phrases = nounPhrasesBetweenPrepositions(before);
+  return phrases?.every(
+    (phrase) => phrase.length > 0 && canHeadASubject(phrase),
+  )
+    ? phrases[0]
+    : undefined;
+};
 
 const hasASubjectBefore = (before: PartiallyParsedToken[]) =>
-  before.length > 0 &&
-  canHeadASubject(before) &&
-  opensWithOneNounPhrase(before);
+  before.length > 0 && subjectPhrase(before) != null;
 
 const agreesWithTheWordBefore = (
   before: PartiallyParsedToken[],
   token: PartiallyParsedToken,
 ) => {
-  const previous = before[before.length - 1];
+  const phrase = subjectPhrase(before) ?? before;
+  const previous = phrase[phrase.length - 1];
   return (
     !previous.misc.pos?.NOUN ||
     previous.feats.Number == null ||
     canBeSubjectOfWhenTagging(previous, token)
   );
+};
+
+const opensASubordinateClause = ({
+  misc: { pos },
+  feats: { ConjType },
+}: PartiallyParsedToken) =>
+  Object.keys(pos).join() === "MARK" &&
+  (ConjType === "Sub" || ConjType === "Comp");
+
+const clauseEnd = (tokens: PartiallyParsedToken[], from: number) => {
+  const end = tokens.slice(from).findIndex(opensASubordinateClause);
+  return end === -1 ? tokens.length : from + end;
 };
 
 const isTheOnlyFiniteVerb = (args: RuleArgs) => {
@@ -1921,7 +2042,13 @@ const isTheOnlyFiniteVerb = (args: RuleArgs) => {
   const before = hypothesisBefore(args);
   return (
     Number(pos.VERB) > pos.NOUN &&
-    ![...before, ...tokens.slice(index + 1)].some(canBeAFiniteVerb) &&
+    !before.some(canBeAFiniteVerb) &&
+    !tokens
+      .slice(index + 1, clauseEnd(tokens, index + 1))
+      .some(
+        (later, offset) =>
+          canBeAFiniteVerb(later) && !followsAnArticle(tokens, index + offset),
+      ) &&
     hasASubjectBefore(before) &&
     agreesWithTheWordBefore(before, token)
   );
@@ -2023,6 +2150,11 @@ const nounRules: Rule[] = [
     features: null,
   },
   { id: "n-is-infinitive", when: isInfinitiveVerb, features: null },
+  {
+    id: "n-is-bare-verb-after-to",
+    when: isBareVerbAfterInfinitiveTo,
+    features: null,
+  },
   { id: "n-right-headed-adv", when: isRightHeadedAdverb, features: null },
   {
     id: "invalid-n-after-pro",
@@ -3050,7 +3182,48 @@ const isPastTenseSubject = ({
   return modifierRunEndsWithoutANoun(tokens, index + 2);
 };
 
+const isParticipleAfterAs = ({ token, foreToken, aftToken }: RuleArgs) =>
+  foreToken.lemma === "as" &&
+  token.feats.Tense === "Past" &&
+  Boolean(token.misc.pos.VERB) &&
+  !aftToken.misc.pos.NOUN &&
+  String(aftToken.form).toLowerCase() !== "as";
+
+const pluralVerbsOfBe = new Set(["are", "were"]);
+
+const isPluralSubjectOfBe = ({ token, aftToken }: RuleArgs) =>
+  token.feats.Number === "Plur" &&
+  Boolean(token.misc.pos.NOUN) &&
+  pluralVerbsOfBe.has(String(aftToken.form).toLowerCase());
+
+const isListedWithAnAdjective = ({
+  foreToken,
+  aftToken,
+  tokens,
+  index,
+}: RuleArgs) => {
+  const listed = tokens.at(index + 2);
+  return (
+    foreToken.lemma === "be" &&
+    aftToken.form === "," &&
+    listed != null &&
+    Object.keys(listed.misc.pos).join() === "ADJ"
+  );
+};
+
+const sequenceAdjectives = new Set(["next"]);
+
+const isSequenceAdjectiveBeforeANoun = ({ token, aftToken }: RuleArgs) =>
+  sequenceAdjectives.has(token.form.toLowerCase()) &&
+  Boolean(aftToken.misc.pos.NOUN) &&
+  aftToken.feats.PronType == null;
+
 const verbRules: Rule[] = [
+  {
+    id: "v-is-plural-subject-of-be",
+    when: isPluralSubjectOfBe,
+    features: null,
+  },
   { id: "v-is-do-supported", when: isTheVerbDoSupports, features: {} },
   { id: "v-is-only-finite-verb", when: isTheOnlyFiniteVerb, features: {} },
   { id: "v-is-pos-mark", when: isPossessiveMarker, features: null },
@@ -3362,6 +3535,11 @@ const adjIsForcedVerb = (args: RuleArgs) => {
 
 const adjectiveRules: Rule[] = [
   {
+    id: "adj-is-participle-after-as",
+    when: isParticipleAfterAs,
+    features: null,
+  },
+  {
     id: "adj-fronted-degree",
     when: isFrontedDegreeAdjective,
     features: { parentDirection: "R" },
@@ -3513,6 +3691,16 @@ const isDirectObject = ({
 };
 
 const adverbRules: Rule[] = [
+  {
+    id: "adv-is-sequence-adj-before-noun",
+    when: isSequenceAdjectiveBeforeANoun,
+    features: null,
+  },
+  {
+    id: "adv-is-listed-with-adj",
+    when: isListedWithAnAdjective,
+    features: null,
+  },
   { id: "adv-fixed-degree", when: isFixedDegreeAdverb, features: {} },
   { id: "adv-is-subj", when: advIsSubject, features: null },
   { id: "adv-is-adj", when: isAdjective, features: null },
