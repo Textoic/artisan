@@ -361,7 +361,7 @@ rule's suggestion changed.
 
 ### 2026-11-06, admit fronted degree adjectives before their subjects
 
-The bounded humanizer replay induced "how sensitive that he is" and "how
+Model-written drafts produced "how sensitive that he is" and "how
 well-rounded that a fictional detective is". The dictionary admitted only a
 noun for "sensitive" and lacked the normalized "wellrounded" entry. Adding
 adjective readings alone did not fix the personal-pronoun case: the tagger
@@ -379,16 +379,15 @@ subjects; "how old these sensors are" remains outside the new pattern.
 Only two dictionary entries change on rebuild. All 737 tests pass, with clean
 lint and typecheck. A paired audit against the frozen replay runtime scores
 the same 6,132 tokens in each mode, with no tag changes or accuracy changes.
-Eight annotation entries retain their token-count mismatch. The lab's
+Eight annotation entries retain their token-count mismatch. A
 32-text detector audit removes two false relative findings from one raw draft
 and changes none on eight originals or sixteen final texts. Independent review
 finds no actionable issue and checks substantive nouns and genuine nested
-relatives. Evidence lives in the lab's
-`data/style-ab/2026-11-06-post-replay-repairs/`. Historical results stay frozen.
+relatives. Historical results stay frozen.
 
 ### 2026-11-05 — degree adverbs and anaphoric one caused damaging lint repairs
 
-The humanizer screen exposed noun tags in "how far they stick out", "at least
+Model-written drafts exposed noun tags in "how far they stick out", "at least
 I don't have to picture" and "the ordinary one would do". enlint then offered
 relative-clause markers that broke the grammar. Fixed degree readings now win
 for "how far" and for "at least/most" before a personal pronoun. An adjective
@@ -402,17 +401,15 @@ The marker search now treats "at" followed by scalar "least/most" tagged as
 an adverb as a complete phrase, rather than a preposition awaiting a noun.
 Review also caught ordinal numbers before "one" becoming adjectives. The
 anaphoric adjective path now preserves the tagset's noun reading for numbers.
-The paired audit uses the frozen engine from the lab's all-essay goal. Both
+The paired audit uses a frozen copy of the engine from before the change. Both
 modes score 6,132 tokens from 441 of 449 entries. Eight entries have the same
 token-count mismatch before and after. Rules improve from 5,754 to 5,755 correct
 tags; the trained model improves from 5,780 to 5,781. Only "good" in "a good
-one(commercial)" changes. All 709 tests pass, including 41 new controls. The
-lab stores the exact counts in `tag-regression-audit.json` under its
-`2026-11-04-all-essay-goal` directory.
+one(commercial)" changes. All 709 tests pass, including 41 new controls.
 
 ### 2026-10-07 — a modal's verb was forced to a noun, and a passive relative clause hid the main verb
 
-enlint needed two sentences from the lab to parse before it could count
+enlint needed two sentences from model-written essays to parse before it could count
 clauses and find relative clauses with no marker: "You get art by working
 inside rules another person can check" tagged "check" NOUN, and "a reader who
 was bored starts to think" tagged "starts" NOUN. The grammar is in
@@ -426,7 +423,7 @@ relative clause").
 
 The gold set holds neither shape, so it cannot move. A snapshot of
 `form/xpos/head` over 947 sentences (the author's 13 essays and the 20 essays
-of the lab run `2026-10-06T17-22-38-human-grok-7`) changed in three, all
+written by Grok) changed in three, all
 three corrections: "so the writer can *feel* smarter", "so the narrator can
 *name* the grain of a table", and the "starts" sentence.
 
@@ -451,9 +448,9 @@ Still wrong, found while doing this and left alone:
   of the phrase: "In poetry we have ...", "Thanks to the ironies of life I
   found the answer". enlint's `no-unmarked-relatives` has to rule these out
   by the shape of the clause.
-- enlint's `scripts/nlp.ts` and the lab's `src/nlp.ts` pass the whole of
+- enlint's `scripts/nlp.ts` passes the whole of
   `weights.json`, wrapper included, as the weights. No feature is found in
-  it, so both tag with the rules alone. enlint's `test/trained-nlp.ts`
+  it, so it tags with the rules alone. enlint's `test/trained-nlp.ts`
   unwraps it.
 
 ### 2026-10-06 — "art" was a form of "be", and a clause in parentheses took the root
@@ -469,8 +466,8 @@ clause", "A clause in parentheses").
 
 Counted on every token of the gold set (the loop the measurement note asks
 for, written and thrown away), on the audit, and on a snapshot of
-`form/xpos/head` over 1,314 sentences (the 40 essays of the lab run
-`2026-10-06T06-41-09-human-grok-6` and the author's 13 essays):
+`form/xpos/head` over 1,314 sentences (40 essays written by Grok
+and the author's 13 essays):
 
 | | gold, model | gold, rules | audit right | `npm test` |
 | --- | --- | --- | --- | --- |
