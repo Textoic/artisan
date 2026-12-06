@@ -6,6 +6,32 @@
 npm install @textoic/artisan
 ```
 
+## Usage
+
+`parse` takes the text and the parser data. The dictionary ships as a JSON list
+of `[word, entry]` pairs; turn it into a `Map` before you pass it. The trained
+weights are optional: without them the tagger uses the rules alone.
+
+```js
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import parse from "@textoic/artisan";
+
+const require = createRequire(import.meta.url);
+const read = (file) => JSON.parse(readFileSync(require.resolve(file), "utf8"));
+
+const dictionary = new Map(read("@textoic/artisan/dictionary.json"));
+const weights = read("@textoic/artisan/weights.json");
+
+const sentences = parse("The cat sat on the mat.", { dictionary, weights });
+console.log(sentences[0].map(({ form, xpos }) => `${form}/${xpos}`).join(" "));
+```
+
+Each sentence is a list of tokens with `form`, `lemma`, `xpos` (the part of
+speech), `feats` and `head` (the index of the token it depends on, or -1 for
+the root). In a browser, fetch the two JSON files and build the `Map` the same
+way.
+
 Artisan is a composable Natural Language Processing library designed and built with the following considerations:
 
 - 100% **client-side** to guarantee **privacy** and **safety**.
