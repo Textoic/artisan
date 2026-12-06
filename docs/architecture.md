@@ -16,6 +16,29 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-06, tried and reverted: an adverb reading for degree "that"
+
+"it wouldn't be that bad" tags "that" ADJ, a sibling of "bad" under "be",
+so enlint read "not ... bad" and offered "good". The dictionary has no ADV
+reading for "that" ("not *that* bad", "*that* hard to see"). Adding `ADV: 1`
+to the handpicked entry (the build gives it 0.01) with rules that settle it
+(`isFixedDegreeAdverb` grew a "that" case: the next word can only modify and
+no noun follows; a marker veto; an ADV veto everywhere else) gave the right
+tag in both examples, and lost:
+
+| | gold, model | gold, rules | audit right |
+| --- | --- | --- | --- |
+| before | 5787/6132 | 5761/6132 | 1711 |
+| with ADV on "that" | 5785/6132 | 5759/6132 | 1709 |
+
+The snapshot moved in 187 sentences with the model and 295 with the rules
+alone, mostly for the worse: complementizer "that" became ADJ or NOUN
+("forgotten that the gods were", "told him that the gods were") and relative
+"that" became ADV ("the flat ocean that now laughed"). A new candidate on a
+word this common changes the feature values the model reads everywhere, not
+only where the rules allow it. Reverted. enlint's `no-explained-antonyms`
+abstains on a degree word before the predicate instead.
+
 ### 2026-12-06, a pronoun clause after a fronted phrase is the main clause
 
 enlint reported "weeks they had", "time they would learn" and "time I
