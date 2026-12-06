@@ -16,6 +16,24 @@ type Expected = { text: string; tags: Record<string, string> };
 const tagged: Expected[] = [
   { text: "But how can 10 years beat 30?", tags: { beat: "VERB" } },
   {
+    text: "The people following her picked up everyone.",
+    tags: { her: "NOUN", picked: "VERB" },
+  },
+  {
+    text: "He sprayed her like he did to everything else.",
+    tags: { her: "NOUN" },
+  },
+  { text: "She caught a glimpse of her naked.", tags: { her: "ADJ" } },
+  { text: "She lost her keys again.", tags: { her: "ADJ" } },
+  {
+    text: "They built the Freedom Communes where prisoners worked.",
+    tags: { Communes: "NOUN", worked: "VERB" },
+  },
+  {
+    text: "I spent these last few months with nomad tribes.",
+    tags: { these: "ADJ" },
+  },
+  {
     text: "These are rules another person can check.",
     tags: { can: "VERB", check: "VERB" },
   },
@@ -228,6 +246,49 @@ const attached = [
 describe("an unmarked relative clause before the main verb", () => {
   models.forEach(([name, weights]) => {
     attached.forEach(([text, form, head]) => {
+      it(`hangs "${form}" off "${head}" in "${text}" under ${name}`, () => {
+        assert.equal(headOf(text, weights, form), head);
+      });
+    });
+  });
+});
+
+const coordinatedSubjects = [
+  ["Nobody learned why she and her sister were born.", "and", "she"],
+  ["Nobody learned why she and her sister were born.", "she", "were"],
+  [
+    "They met where prisoners and political enemies worked.",
+    "and",
+    "prisoners",
+  ],
+  [
+    "They met where prisoners and political enemies worked.",
+    "prisoners",
+    "worked",
+  ],
+  ["He returned to his raft and sailed home.", "and", "returned"],
+] as const;
+
+const frontedPhrases = [
+  ["For weeks they had to kill their assassins.", "had", "ROOT"],
+  ["After the ceremony he headed north.", "headed", "ROOT"],
+  ["They agreed, but in time they would learn the truth.", "would", "agreed"],
+  ["Every time he read the news, his gut burned.", "read", "time"],
+] as const;
+
+describe("a clause after a fronted phrase is the main clause", () => {
+  models.forEach(([name, weights]) => {
+    frontedPhrases.forEach(([text, form, head]) => {
+      it(`hangs "${form}" off "${head}" in "${text}" under ${name}`, () => {
+        assert.equal(headOf(text, weights, form), head);
+      });
+    });
+  });
+});
+
+describe("a subject that has not reached its verb takes the coordination", () => {
+  models.forEach(([name, weights]) => {
+    coordinatedSubjects.forEach(([text, form, head]) => {
       it(`hangs "${form}" off "${head}" in "${text}" under ${name}`, () => {
         assert.equal(headOf(text, weights, form), head);
       });

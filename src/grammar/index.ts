@@ -346,3 +346,32 @@ export const takesANounObject = ({
 }: Pick<PartiallyParsedToken, "lemma" | "feats">) =>
   Boolean(AdpType) &&
   (!ConjType || subordinatorsWithoutASubject.has(String(lemma).toLowerCase()));
+
+export const timeNouns = new Set([
+  "time",
+  "moment",
+  "second",
+  "minute",
+  "hour",
+  "day",
+  "night",
+  "morning",
+  "afternoon",
+  "evening",
+  "week",
+  "weekend",
+  "month",
+  "quarter",
+  "season",
+  "spring",
+  "summer",
+  "autumn",
+  "fall",
+  "winter",
+  "year",
+  "decade",
+  "today",
+  "tonight",
+  "tomorrow",
+  "yesterday",
+]);

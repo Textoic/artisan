@@ -20,6 +20,7 @@ import {
   isGerund,
   isNegator,
   isSubjectPronoun,
+  timeNouns,
   isSubstantiveNoun,
   isTerminator,
   isTimeModifier,
@@ -1593,6 +1594,70 @@ const isExplicitRelativeVerb = (
     ({ xpos, feats: { PronType } }) => xpos === "NOUN" && PronType === "Rel",
   ) && isAppositiveOrNotPartiallyDelimited;
 
+const isComma = (token: PartiallyParsedToken | undefined) =>
+  token?.feats.PunctType === "Comm";
+
+const clauseJoiners = new Set(["and", "but", "or", "nor", "so", "yet"]);
+
+const joinersOfClausesOnly = new Set(["but", "so", "yet"]);
+
+const joinsAClauseAfterAComma = (
+  tokens: PartiallyParsedToken[],
+  token: PartiallyParsedToken,
+) =>
+  joinersOfClausesOnly.has(token.form.toLowerCase()) &&
+  isComma(tokens[token.id - 1]);
+
+const opensASentencePart = (
+  tokens: PartiallyParsedToken[],
+  token: PartiallyParsedToken | undefined,
+) => token == null || isComma(token) || joinsAClauseAfterAComma(tokens, token);
+
+const isFrontedPreposition = (
+  tokens: PartiallyParsedToken[],
+  marker: PartiallyParsedToken | undefined,
+) =>
+  marker != null &&
+  marker.xpos === "MARK" &&
+  marker.feats.AdpType === "Prep" &&
+  !clauseJoiners.has(marker.form.toLowerCase()) &&
+  opensASentencePart(tokens, tokens[marker.id - 1]);
+
+const governorOfPhrase = (tokens: PartiallyParsedToken[], noun: number) =>
+  tokens
+    .slice(0, noun)
+    .reverse()
+    .find(({ xpos }) => xpos !== "ADJ");
+
+const definiteTimeDeterminers = new Set(["the", "a", "an", "every", "each"]);
+
+const isADefiniteTime = (tokens: PartiallyParsedToken[], noun: number) =>
+  timeNouns.has(String(tokens[noun].lemma)) &&
+  noun > 0 &&
+  definiteTimeDeterminers.has(tokens[noun - 1].form.toLowerCase());
+
+const isRelativeWord = ({ feats: { PronType } }: PartiallyParsedToken) =>
+  PronType === "Rel";
+
+const phraseOf = (tokens: PartiallyParsedToken[], noun: number) => {
+  const governor = governorOfPhrase(tokens, noun);
+  return tokens.slice(governor == null ? 0 : governor.id + 1, noun + 1);
+};
+
+const isMainClauseAfterAFrontedPhrase = (
+  { tokens, stack }: OracleArgs,
+  subject: number | undefined,
+) => {
+  const noun = stack[stack.length - 2];
+  return (
+    subject != null &&
+    isSubjectPronoun(tokens[subject]) &&
+    !isADefiniteTime(tokens, noun) &&
+    !phraseOf(tokens, noun).some(isRelativeWord) &&
+    isFrontedPreposition(tokens, governorOfPhrase(tokens, noun))
+  );
+};
+
 const headsAPrecedingNoun = (
   args: OracleArgs,
   subject: number | undefined,
@@ -1606,7 +1671,8 @@ const headsAPrecedingNoun = (
     heads[currentIndex] === -2 &&
     !isAncestor(heads, currentIndex, lastIndex) &&
     (isRelativeGerund(args) ||
-      isUnmarkedRelativeVerb(args, subject) ||
+      (isUnmarkedRelativeVerb(args, subject) &&
+        !isMainClauseAfterAFrontedPhrase(args, subject)) ||
       isExplicitRelativeVerb(args, isAppositiveOrNotPartiallyDelimited))
   );
 };
@@ -2637,8 +2703,49 @@ const findModifierConjunctOffset = ({
   return modifierParent === -1 ? 1 : modifierParent + 1;
 };
 
+const isNominative = ({ feats: { Case } }: PartiallyParsedToken) =>
+  Case === "Nom";
+
+const isClauseOpener = ({
+  xpos,
+  feats: { ConjType, AdpType },
+}: PartiallyParsedToken) =>
+  xpos === "MARK" && ConjType === "Sub" && AdpType == null;
+
+const opensItsClause = (tokens: PartiallyParsedToken[], noun: number) => {
+  const before = tokens
+    .slice(0, noun)
+    .reverse()
+    .find(({ xpos }) => xpos !== "ADJ");
+  return before != null && isClauseOpener(before);
+};
+
+const isSubjectAwaitingItsVerb = (
+  tokens: PartiallyParsedToken[],
+  noun: number,
+  conjunction: number,
+) =>
+  tokens[noun].xpos === "NOUN" &&
+  (isNominative(tokens[noun]) || opensItsClause(tokens, noun)) &&
+  !tokens.slice(noun + 1, conjunction).some(({ xpos }) => xpos === "VERB");
+
+const findWaitingSubjectOffset = ({
+  tokens,
+  currentIndex,
+  candidates,
+  candidateParents,
+}: Coordination) => {
+  const [firstParent] = candidateParents;
+  return firstParent != null &&
+    candidates.some(({ xpos }) => xpos === "NOUN") &&
+    isSubjectAwaitingItsVerb(tokens, firstParent, currentIndex)
+    ? 1
+    : -1;
+};
+
 const conjunctStages = [
   findFirstParentOffset,
+  findWaitingSubjectOffset,
   findVerbConjunctOffset,
   findNounConjunctOffset,
   findModifierConjunctOffset,

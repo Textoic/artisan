@@ -4613,7 +4613,7 @@ const tests = [
     [
       { id: 0, form: "Would", xpos: "VERB", head: -1 },
       { id: 1, form: "you", xpos: "NOUN", head: 0 },
-      { id: 2, form: "rather", xpos: "ADV", head: 3 },
+      { id: 2, form: "rather", xpos: "ADV", head: 3, acceptedHeads: [0] },
       {
         id: 3,
         form: "win",
@@ -4622,10 +4622,10 @@ const tests = [
         head: 0,
         acceptedHeads: [1],
       },
-      { id: 4, form: "the", xpos: "ADJ", head: 5 },
+      { id: 4, form: "the", xpos: "ADJ", head: 6 },
       { id: 5, form: "Europa", xpos: "NOUN", head: 6 },
-      { id: 6, form: "League", xpos: "VERB", head: 3 },
-      { id: 7, form: "or", xpos: "MARK", head: 6 },
+      { id: 6, form: "League", xpos: "NOUN", head: 3, acceptedHeads: [0] },
+      { id: 7, form: "or", xpos: "MARK", head: 3, acceptedHeads: [0] },
       { id: 8, form: "lose", xpos: "VERB", head: 7 },
       { id: 9, form: "in", xpos: "MARK", head: 8 },
       { id: 10, form: "the", xpos: "ADJ", head: 11 },

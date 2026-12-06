@@ -16,6 +16,119 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-06, a pronoun clause after a fronted phrase is the main clause
+
+enlint reported "weeks they had", "time they would learn" and "time I
+thought" as unmarked relative clauses in "For weeks they had to kill...",
+"but in time they would learn..." and "For some time I thought...". The parser
+hung the verb on the noun because `canBeRelativePronoun` accepts any subject
+pronoun, so a pronoun subject after a noun read as a relative clause. The
+tagger already says the object of a fronted preposition is no antecedent
+("In the office the manager sends reports"); the parser did not.
+
+`isMainClauseAfterAFrontedPhrase` now stops `headsAPrecedingNoun` from taking
+the relative reading when the verb's subject is a subject pronoun and the
+noun's phrase follows a preposition that opens the sentence, follows a comma,
+or follows "but", "so" or "yet" after a comma. Three exceptions keep real
+relatives: a time noun after "the", "a", "every" or "each" ("every time he
+read the news, his gut burned"; `timeNouns` moved to `src/grammar` so tagger
+and parser share it), a phrase holding a relative word ("at which point you
+appeared", "despite what he did"), and a preposition that is "and", "but",
+"or", "nor", "so" or "yet" itself ("but the fall you took was bad").
+
+Gold, audit and tags do not move (5787, 5761, 1711). Heads moved in 17
+snapshot sentences, 15 to the right reading: "For centuries they lived in
+peace" and "After the ceremony he headed north" were rooted on the noun.
+The two losses: "For the lands he ravaged soon became barren" ("for" as
+"because") and a quoted sentence after "above the sentence". The first try
+also allowed "and" as a boundary and broke "and of people I can owe favors
+to"; it was narrowed. Known cost, not in the snapshot: "In the house I built
+there were ghosts" now roots on "built".
+
+Still wrong: "By the time she stopped, her sister was gone" roots on
+"stopped" (it did before), and under the rules alone "For some time I
+thought" still hangs "thought" on "time" by another path.
+
+### 2026-12-06, coordinated subjects, names and number agreement
+
+enlint counted "and" as a clause join in "Nobody learned how or why she and
+her sister were born" and in "the Freedom Communes where prisoners and
+political enemies worked". Four changes, measured together on the gold set,
+the audit and the 17,151-sentence snapshot of the owner's writing:
+
+| | gold, model | gold, rules | audit right |
+| --- | --- | --- | --- |
+| before (after the "her" fix) | 5785/6132 | 5759/6132 | 1709 |
+| after | 5787/6132 | 5761/6132 | 1711 |
+
+- **A subject still waiting for its verb takes the coordination.**
+  `findWaitingSubjectOffset` (a new stage in `getConjunct`, after
+  `findFirstParentOffset`): when the first stack parent is a noun that is
+  nominative ("she", "we") or directly follows a clause opener (a `Sub`
+  marker that is no preposition: "where", "why", "when", "because"), and no
+  verb stands between it and the conjunction, "and" joins nouns. The first
+  version counted "to" as a clause opener (it carries `ConjType=Sub` for the
+  infinitive) and hung "and" on the noun in "returned to his raft and
+  sailed"; words with an `AdpType` are now left out. In the snapshot the
+  stage moved 13 sentences, nearly all right ("what he and our people should
+  do", "when the raven and the little girl came", "neither I nor many
+  others have").
+- **A title-cased word after a title-cased noun is no verb**
+  (`v-continues-a-name`): "the Freedom *Communes*", "the Europa *League*",
+  "Google *Play*", "the Toshiba *Thrive*". It costs one gold token, a
+  headline in title case ("Strategy Kit *Has* the Tools"). The parse test
+  "two coordinated questions joined by 'or'" expected "League" to be a verb;
+  it now expects the noun.
+- **"that" after a noun looks past adverbs for its verb**
+  (`n-invalid-pro-after-n`): "the Free Press that *only printed*".
+- **Number agreement walks past participle adjectives**
+  (`adj-incompatible-Number`): "these last few months", "these burning
+  coals", "those last few days" read the demonstrative as a determiner.
+
+Snapshot tag changes: 9 sentences, 8 right. The loss: "Those watching right
+now *will* remember" tags "will" NOUN.
+
+Tried and dropped: forbidding an unmarked relative across a comma in
+`isRelativizedNoun`. It is good grammar (a relative set off by a comma needs
+"which" or "who") and it fixed "the Freedom Communes", but the old veto had
+been giving the right tag for the wrong reason after a fronted clause: "As I
+work on a table, my roommate *touches* my shoulder" and "my boyfriend
+*tries* to protest" went to NOUN, picked by the model. More sentences got
+worse than better.
+
+Still wrong: in the "Free Press that only printed pieces" sentence the model
+reads "that" as a conjunction and "printed" as an adjective, so "pieces" is
+the verb.
+
+### 2026-12-06, "her" before a verb with no noun to determine
+
+enlint flagged "As she walked back to the top level, the horde of people
+following her picked up everyone" as an absolute phrase. The model chose
+"her" as a determiner, `v-after-right-adj` then vetoed the verb reading of
+"picked", and with every tag vetoed it was forced to ADJ. A determiner needs
+a noun in its phrase. `adj-is-forced-pro` now also vetoes the determiner
+reading of a word that is both an object and a possessive (`Case=Acc` and
+`Poss`, which only "her" carries) when the next word can be a verb and no
+word ahead, through words that can only modify, can be a noun.
+
+| | gold, model | gold, rules | audit right |
+| --- | --- | --- | --- |
+| before | 5785/6132 | 5759/6132 | 1709 |
+| after | 5785/6132 | 5759/6132 | 1709 |
+
+The snapshot of the owner's writing (17,151 sentences now) changed in three
+sentences under each parser, all three to the right reading ("sprayed *her*
+like he did", "help *her* like I helped"). Two wider versions were measured
+and dropped. Any pronoun-or-determiner word lost three gold tokens ("a
+glimpse of *her* naked", "*its*...", "almost *all* their Kindles"). Requiring
+a verb-capable next word kept the gold set but moved "were *all* gone" and
+"so *much* like" from one wrong tag to another.
+
+Still wrong: the tree of the "horde" sentence keeps "walked" as the root and
+hangs the subject phrase under "level" (the participle-in-subject gap of
+2026-12-04). "He took her picked flowers home" reads "picked" as a verb,
+before and after this change.
+
 ### 2026-12-04, the trained model's tags against the grammar
 
 When enlint's tests started using the trained model, 15 failed. Each was a

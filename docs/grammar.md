@@ -88,6 +88,7 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 |---|----|---------|----------|
 | – | `v-is-only-finite-verb` | allow | same predicate as `n-is-only-finite-verb`; it runs first so the vetoes below cannot leave the sentence verbless |
 | – | `v-is-plural-subject-of-be` | veto | a plural noun-capable word directly before "are" or "were" is its subject — "that *costs* were too high" |
+| – | `v-continues-a-name` | veto | a title-cased word right after a title-cased noun inside the sentence continues the name — "the Freedom *Communes*" |
 | 1 | `v-is-pos-mark` | veto | 's after a substantive noun when *either* side rejects a be-verb (an incompatible verb on the left, or a clause on the right that refuses one) — possessive |
 | 2 | `v-is-invalid-after-mark-1` | veto | an object-less preposition earlier needs this word as its noun |
 | 3 | `v-is-noun` | veto | gerund with no verbal support; disagrees with the stack subject; plural closing a PP or opening a clause; singular under a determiner |
@@ -115,7 +116,7 @@ PUNCT candidates inside a chain are always vetoed (`punct-never-in-a-chain`); a 
 | 6 | `adj-is-forced-verb` | veto | VERB-capable and verbal: gerund/past in verbal context, unmarked relative root, or compatible complement |
 | 7 | `adj-is-verb-object` | allow, head L | a verb to the left takes this as its adjective object (`findLeftVerbHead`, which may cross one noun phrase only for `takesObjectComplement` verbs) |
 | 8 | `adj-post-adj` | allow, head L | post-adjective of an indefinite pronoun ("someone *tall*") or adjective object after a verb |
-| 9 | `adj-is-forced-pro` | veto | a PronType word before MARK/VERB/END/boundary with a NOUN reading is a pronoun — unless it is a coordinated determiner |
+| 9 | `adj-is-forced-pro` | veto | a PronType word before MARK/VERB/END/boundary with a NOUN reading is a pronoun — unless it is a coordinated determiner. "her" (object and possessive) is also a pronoun before a word that can be a verb when no noun can follow: "people following *her* picked up" |
 | 10 | `adj-headless` | veto | before VERB/MARK/END/PUNCT with nothing to modify — "The *diseased* cannot leave" reads NOUN |
 | 11 | `adj-next-form-unmodifiable` | veto | the next word cannot be modified (pronoun next, phrase already determined, …) |
 | 12 | `adj-after-adj` | allow | previous word is ADJ — adjective chain |
@@ -223,7 +224,7 @@ Returning `null` means *wait*: leave the stack alone and read the next token.
    - the `rightArc` branches pop when right-delimited (END, terminator, or another preposition follows); the `assignHead` branch never pops.
 3. Already headed: `reduce` once its object has arrived, else wait.
 
-**Coordination** (`getConjunct`, degree-0 with `ConjType=Coor`): candidates are the possible tags of the words after the conjunction up to the first punctuation or `ConjType`-carrying word (stopping at a settled VERB — a bare preposition does not stop the scan); candidate parents are the stack below, within 16 tokens. Four stages, first hit wins: (1) the word right after the conjunction agrees in Number with a NOUN parent (or an ADJ predicate of "be"), or modifies an ADJ parent — the parent directly below wins (this covers "each *and* every", "red *and* blue", and defers to an ADJ conjunct over a dictionary-less word's fallback NOUN); (2) a verb conjunct by tense match; (3) a noun conjunct under the nearest NOUN parent; (4) a modifier conjunct. Default: the item below.
+**Coordination** (`getConjunct`, degree-0 with `ConjType=Coor`): candidates are the possible tags of the words after the conjunction up to the first punctuation or `ConjType`-carrying word (stopping at a settled VERB — a bare preposition does not stop the scan); candidate parents are the stack below, within 16 tokens. Five stages, first hit wins: (1) the word right after the conjunction agrees in Number with a NOUN parent (or an ADJ predicate of "be"), or modifies an ADJ parent — the parent directly below wins (this covers "each *and* every", "red *and* blue", and defers to an ADJ conjunct over a dictionary-less word's fallback NOUN); (1b) the parent directly below is a subject still waiting for its verb — a nominative pronoun, or a noun right after a clause opener that is no preposition, with no verb since — and a noun can follow: the nouns are joined ("why *she and* her sister were born", "where *prisoners and* political enemies worked"); (2) a verb conjunct by tense match; (3) a noun conjunct under the nearest NOUN parent; (4) a modifier conjunct. Default: the item below.
 
 ### Root selection and the final passes
 
@@ -290,6 +291,10 @@ When the rule fires it vetoes NOUN and exempts the word from `v-non-verb-object`
 The relative clause may end in a preposition and may use "did": "The book you asked for *is* here", "A puzzle you did not ask for *is* just an interruption". `isFollowedByAFiniteVerb` looks past "do", "not", the bare verb and one stranded preposition, and `isStrandedBeforeTheMainVerb` stops that preposition from taking the main verb as its object. A preposition can strand when it has no `ConjType`, or is "for" or "to". "and" and "or" also carry `AdpType=Prep` and are excluded by that test. "A word you do not know *is* a wall" still fails: with present-tense "do" the bare verb becomes the root.
 
 A free relative is the same adjacency with the pronoun as subject: "What *matters* is the year." `v-has-non-verb-object` now stands down when a relative pronoun is in front and both this word and the next are third-person singular. A plural noun could not be the subject of the second verb, so the first is a verb. "which *bud* is right" stays a noun, because "bud" is not a third-person form.
+
+### A clause after a fronted phrase
+
+"For weeks *they had* to kill...", "After the ceremony *he headed* north", "..., but in time *they would learn*". A subject pronoun and its verb after the object of a fronted preposition form the main clause, not a relative clause on that object (`isMainClauseAfterAFrontedPhrase`, parser). The preposition opens the sentence, follows a comma, or follows "but", "so" or "yet" after a comma. A time noun after "the", "a", "every" or "each" still takes a relative ("every time he read the news, his gut burned"), as in the tagger, and so does a phrase with a relative word in it ("at which point you appeared").
 
 ### The main verb after a passive relative clause
 

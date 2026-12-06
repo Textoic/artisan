@@ -4,6 +4,7 @@ import predict from "./predict.js";
 import { isAuditing, recordTagEvent, type TagVerdict } from "./audit.js";
 import {
   canStillBe,
+  timeNouns,
   hasAppositivePunctuation,
   hasChildWithMatcher,
   hasVerbLaterInClause,
@@ -931,16 +932,18 @@ const nounHasLeftParent = ({
   return false;
 };
 
-const isInvalidPronounAfterNoun = ({
-  token,
-  foreToken: { xpos: foreTag },
-  aftToken: {
-    misc: { pos: aftTags = {} },
-  },
-}: RuleArgs) =>
-  foreTag === "NOUN" &&
-  Boolean(token.feats.PronType) &&
-  !(canOmitMarker(token) || aftTags.VERB);
+const isOnlyAnAdverb = (token: PartiallyParsedToken) =>
+  canStillBe(token, ["ADV"]) && !canStillBe(token, ["VERB", "NOUN"]);
+
+const verbCanFollowPastAdverbs = ({ tokens, index }: RuleArgs) => {
+  const next = tokens.slice(index + 1).find((token) => !isOnlyAnAdverb(token));
+  return next != null && canStillBe(next, ["VERB"]);
+};
+
+const isInvalidPronounAfterNoun = (args: RuleArgs) =>
+  args.foreToken.xpos === "NOUN" &&
+  Boolean(args.token.feats.PronType) &&
+  !(canOmitMarker(args.token) || verbCanFollowPastAdverbs(args));
 
 const isAtStart = ({
   foreToken: { xpos: foreTag },
@@ -1745,35 +1748,6 @@ const subjectPhraseStart = (before: PartiallyParsedToken[], end: number) => {
     ? end
     : determinedPhraseStart(before, end);
 };
-
-const timeNouns = new Set([
-  "time",
-  "moment",
-  "second",
-  "minute",
-  "hour",
-  "day",
-  "night",
-  "morning",
-  "afternoon",
-  "evening",
-  "week",
-  "weekend",
-  "month",
-  "quarter",
-  "season",
-  "spring",
-  "summer",
-  "autumn",
-  "fall",
-  "winter",
-  "year",
-  "decade",
-  "today",
-  "tonight",
-  "tomorrow",
-  "yesterday",
-]);
 
 const clauseOpeners = new Set([
   "that",
@@ -3218,6 +3192,18 @@ const isSequenceAdjectiveBeforeANoun = ({ token, aftToken }: RuleArgs) =>
   Boolean(aftToken.misc.pos.NOUN) &&
   aftToken.feats.PronType == null;
 
+const isTitleCased = ({ form }: PartiallyParsedToken) =>
+  /^\p{Lu}/u.test(form) && /\p{Ll}/u.test(form);
+
+const isInsideTheSentence = ({ id }: PartiallyParsedToken) => id > 0;
+
+const continuesAName = ({ token, foreToken }: RuleArgs) =>
+  isInsideTheSentence(foreToken) &&
+  foreToken.xpos === "NOUN" &&
+  foreToken.feats.PronType == null &&
+  isTitleCased(foreToken) &&
+  isTitleCased(token);
+
 const verbRules: Rule[] = [
   {
     id: "v-is-plural-subject-of-be",
@@ -3227,6 +3213,7 @@ const verbRules: Rule[] = [
   { id: "v-is-do-supported", when: isTheVerbDoSupports, features: {} },
   { id: "v-is-only-finite-verb", when: isTheOnlyFiniteVerb, features: {} },
   { id: "v-is-pos-mark", when: isPossessiveMarker, features: null },
+  { id: "v-continues-a-name", when: continuesAName, features: null },
   {
     id: "v-is-invalid-after-mark-1",
     when: isInvalidVerbAfterDegree1Marker,
@@ -3377,6 +3364,24 @@ const nextWordIsUnmodifiable = (args: RuleArgs) => {
   );
 };
 
+const couldStillModifyANoun = (token: PartiallyParsedToken) =>
+  canStillBe(token, ["ADJ", "ADV"]) && !canStillBe(token, ["NOUN"]);
+
+const noNounCanFollow = ({ tokens, index }: RuleArgs) => {
+  const phraseEnd = tokens
+    .slice(index + 1)
+    .find((token) => !couldStillModifyANoun(token));
+  return phraseEnd == null || !canStillBe(phraseEnd, ["NOUN"]);
+};
+
+const isObjectOrPossessive = ({ feats }: PartiallyParsedToken) =>
+  feats.Case === "Acc" && Boolean(feats.Poss);
+
+const isObjectBeforeAVerb = (args: RuleArgs) =>
+  isObjectOrPossessive(args.token) &&
+  canStillBe(args.aftToken, ["VERB"]) &&
+  noNounCanFollow(args);
+
 const isForcedPronoun = (args: RuleArgs) => {
   const {
     token: {
@@ -3390,7 +3395,8 @@ const isForcedPronoun = (args: RuleArgs) => {
   } = args;
   return (
     (["MARK", "VERB", "END"].includes(String(aftTag)) ||
-      isPhraseBoundaryType(aftPunctType)) &&
+      isPhraseBoundaryType(aftPunctType) ||
+      isObjectBeforeAVerb(args)) &&
     pos.NOUN &&
     Boolean(PronType) &&
     !isCoordinatedDeterminer(args)
@@ -3486,7 +3492,7 @@ const isIncompatibleInNumber = ({
       seenDifferentNumber = true;
     }
 
-    if (pos.VERB || pos.MARK || PronType) {
+    if ((pos.VERB && !pos.ADJ) || pos.MARK || PronType) {
       return seenDifferentNumber;
     }
 
