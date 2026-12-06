@@ -16,6 +16,34 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-06, a bare infinitive after a verb and its object
+
+"Or a first name he'd never hear anyone use" parsed "use" as the root, so the
+fragment looked like a full sentence and the unmarked relative inside it hung
+off a verb. `verbArgumentStep` in `src/parse/index.ts` now hangs a bare-form
+verb on an object-complement verb (`takesObjectComplement`) when the stack
+holds exactly that verb, one noun object and the new verb, with no punctuation
+between them. The object stays on the first verb ("made John blush"), the
+shape the existing tests already fix.
+
+Three guards came from the snapshot of the owner's writing, each from a
+specific wrong attachment:
+
+- The new verb must not already have a subject. Without it, "the misery he
+  put you through" took "misery" for the object of "saw".
+- The new verb must not be an auxiliary or a modal, and the object must not be
+  a nominative pronoun. Without these, "If you find a book it will help"
+  hung "will" on "find".
+- No punctuation between the verb and the new verb. Without it, "If you
+  thought you had any chance with me, forget it" moved the root to "had".
+
+Measured: gold 5787/5761 (model/rules) unchanged, audit 1711 unchanged, 126 of
+17,151 snapshot sentences change heads. Read by hand, nearly all move a bare
+infinitive and its subject onto the perception or causative verb ("watched the
+giant devour", "let people censor"), and several fix a wrong root ("Today we
+are having history class"). Two stay doubtful: "'d" read as "had" takes
+"f-wording kill", and "have let this fire get" hangs "fire" on "have".
+
 ### 2026-12-06, tried and reverted: an adverb reading for degree "that"
 
 "it wouldn't be that bad" tags "that" ADJ, a sibling of "bad" under "be",

@@ -292,6 +292,16 @@ The relative clause may end in a preposition and may use "did": "The book you as
 
 A free relative is the same adjacency with the pronoun as subject: "What *matters* is the year." `v-has-non-verb-object` now stands down when a relative pronoun is in front and both this word and the next are third-person singular. A plural noun could not be the subject of the second verb, so the first is a verb. "which *bud* is right" stays a noun, because "bud" is not a third-person form.
 
+### A bare infinitive after a verb and its object
+
+A verb that takes an object complement (`takesObjectComplement`) can take a
+bare infinitive after its object: "watched the giant devour a goat", "never
+hear anyone use". The infinitive and the object both hang on that verb, as
+"made John blush" already did. `verbArgumentStep` does it only when the stack
+holds that verb, one noun object and the new verb, with no punctuation between
+them, and only when the new verb is a bare form with no subject of its own and
+is not an auxiliary or a modal.
+
 ### A clause after a fronted phrase
 
 "For weeks *they had* to kill...", "After the ceremony *he headed* north", "..., but in time *they would learn*". A subject pronoun and its verb after the object of a fronted preposition form the main clause, not a relative clause on that object (`isMainClauseAfterAFrontedPhrase`, parser). The preposition opens the sentence, follows a comma, or follows "but", "so" or "yet" after a comma. A time noun after "the", "a", "every" or "each" still takes a relative ("every time he read the news, his gut burned"), as in the tagger, and so does a phrase with a relative word in it ("at which point you appeared").

@@ -1861,6 +1861,65 @@ const verbFallbackStep = (
     : null;
 };
 
+const isBareForm = ({
+  form,
+  lemma,
+  feats: { Tense, VerbForm },
+}: PartiallyParsedToken) =>
+  Tense === "Pres" && VerbForm === "Fin" && lemma === form.toLowerCase();
+
+const isAuxiliaryVerb = ({ lemma, feats: { Mood } }: PartiallyParsedToken) =>
+  Mood != null || ["be", "do", "have"].includes(lemma ?? "");
+
+const isObjectNoun = (token: PartiallyParsedToken) =>
+  token.xpos === "NOUN" && token.feats.Case !== "Nom";
+
+const noPunctuationBetween = (
+  tokens: PartiallyParsedToken[],
+  from: number,
+  to: number,
+) => tokens.slice(from + 1, to).every(({ xpos }) => xpos !== "PUNCT");
+
+const hasItsOwnSubject = (
+  heads: number[],
+  tokens: PartiallyParsedToken[],
+  verb: number,
+) =>
+  heads.some(
+    (head, index) =>
+      head === verb && index < verb && tokens[index].xpos === "NOUN",
+  );
+
+const objectComplementVerbOffset = ({ heads, tokens, stack }: OracleArgs) => {
+  if (hasItsOwnSubject(heads, tokens, stack[stack.length - 1])) {
+    return -1;
+  }
+
+  const current = tokens[stack[stack.length - 1]];
+  const object = tokens[stack[stack.length - 2]];
+  return isBareForm(current) &&
+    !isAuxiliaryVerb(current) &&
+    isObjectNoun(object) &&
+    noPunctuationBetween(
+      tokens,
+      stack[stack.length - 3],
+      stack[stack.length - 1],
+    ) &&
+    findObjectComplementVerbOffset(tokens, stack) === 2
+    ? 2
+    : -1;
+};
+
+const verbArgumentStep = (args: OracleArgs) => {
+  if (isObjectOfAPrecedingPreposition(args)) {
+    return leftArc(2);
+  }
+
+  return objectComplementVerbOffset(args) === -1
+    ? null
+    : rightArc(2, { pop: false });
+};
+
 const verbStep = (args: OracleArgs) => {
   const { heads, stack, tokens, index } = args;
   const currentIndex = stack[stack.length - 1];
@@ -1873,8 +1932,9 @@ const verbStep = (args: OracleArgs) => {
     return null;
   }
 
-  if (isObjectOfAPrecedingPreposition(args)) {
-    return leftArc(2);
+  const argumentStep = verbArgumentStep(args);
+  if (argumentStep) {
+    return argumentStep;
   }
 
   const isAppositiveOrNotPartiallyDelimited =

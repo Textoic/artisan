@@ -276,6 +276,26 @@ const frontedPhrases = [
   ["Every time he read the news, his gut burned.", "read", "time"],
 ] as const;
 
+const bareInfinitives = [
+  ["Or a first name he'd never hear anyone use.", "name", "ROOT"],
+  ["Or a first name he'd never hear anyone use.", "use", "hear"],
+  ["Or a first name he'd never hear anyone use.", "anyone", "hear"],
+  ["The prisoners watched the giant devour a goat.", "devour", "watched"],
+  ["The prisoners watched the giant devour a goat.", "giant", "watched"],
+  ["I saw the misery he put you through.", "put", "misery"],
+  ["If you thought you had any chance with me, forget it.", "forget", "ROOT"],
+] as const;
+
+describe("a bare infinitive after a verb and its object", () => {
+  models.forEach(([name, weights]) => {
+    bareInfinitives.forEach(([text, form, head]) => {
+      it(`hangs "${form}" off "${head}" in "${text}" under ${name}`, () => {
+        assert.equal(headOf(text, weights, form), head);
+      });
+    });
+  });
+});
+
 describe("a clause after a fronted phrase is the main clause", () => {
   models.forEach(([name, weights]) => {
     frontedPhrases.forEach(([text, form, head]) => {
