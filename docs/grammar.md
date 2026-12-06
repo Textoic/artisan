@@ -304,7 +304,7 @@ is not an auxiliary or a modal.
 
 ### A clause after a fronted phrase
 
-"For weeks *they had* to kill...", "After the ceremony *he headed* north", "..., but in time *they would learn*". A subject pronoun and its verb after the object of a fronted preposition form the main clause, not a relative clause on that object (`isMainClauseAfterAFrontedPhrase`, parser). The preposition opens the sentence, follows a comma, or follows "but", "so" or "yet" after a comma. A time noun after "the", "a", "every" or "each" still takes a relative ("every time he read the news, his gut burned"), as in the tagger, and so does a phrase with a relative word in it ("at which point you appeared").
+"For weeks *they had* to kill...", "After the ceremony *he headed* north", "..., but in time *they would learn*". A subject pronoun and its verb after the object of a fronted preposition form the main clause, not a relative clause on that object (`isMainClauseAfterAFrontedPhrase`, parser). The preposition opens the sentence, follows a comma, or follows "but", "so" or "yet" after a comma. A time noun after "the", "a", "every" or "each" still takes a relative ("every time he read the news, his gut burned"), as in the tagger, and so does a phrase with a relative word in it ("at which point you appeared"). A time noun with no article before it also takes the main clause, with no preposition needed: "Last year we moved", "The next morning they built a campfire" (`isAFrontedBareTime`). A phrase with "more", "less" or "fewer" keeps its relative clause ("The more time I spend alone, the louder…").
 
 ### The main verb after a passive relative clause
 

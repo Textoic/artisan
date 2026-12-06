@@ -274,6 +274,10 @@ const frontedPhrases = [
   ["After the ceremony he headed north.", "headed", "ROOT"],
   ["They agreed, but in time they would learn the truth.", "would", "agreed"],
   ["Every time he read the news, his gut burned.", "read", "time"],
+  ["Last year we moved.", "moved", "ROOT"],
+  ["Tomorrow we march on the capital.", "march", "ROOT"],
+  ["The next morning they built a campfire.", "built", "ROOT"],
+  ["The more time I spend alone, the louder the voices get.", "spend", "time"],
 ] as const;
 
 const bareInfinitives = [

@@ -16,6 +16,25 @@ Nor does routine history: git already records what changed and when.
 
 ## Log
 
+### 2026-12-06, a fronted time phrase with no article
+
+The tagger already refused to read a bare time phrase as the antecedent of a
+relative clause (`isAFrontedTimePhrase`): "Last year we moved" is a time
+adverbial and a main clause. The parser had no counterpart, so it made "year"
+the root and hung "moved" on it. `isAFrontedBareTime` in
+`src/parse/index.ts` now says the same: a time noun not directly after
+"the", "a", "an", "every" or "each", at the start of a sentence part, is
+followed by the main clause. "The next morning" counts as bare, because the
+word before the noun is "next".
+
+One exception came from the snapshot: "The more time I spend alone, the
+louder…" is a correlative, and "time I spend" really is a relative clause. A
+phrase with "more", "less" or "fewer" in it is left alone.
+
+Measured: gold 5787/5761 unchanged, audit 1711 unchanged, 50 snapshot
+sentences change heads. Read by hand, all 50 move the root from the time noun
+to the verb ("Tomorrow we march on the capital").
+
 ### 2026-12-06, a bare infinitive after a verb and its object
 
 "Or a first name he'd never hear anyone use" parsed "use" as the root, so the

@@ -1644,6 +1644,29 @@ const phraseOf = (tokens: PartiallyParsedToken[], noun: number) => {
   return tokens.slice(governor == null ? 0 : governor.id + 1, noun + 1);
 };
 
+const correlativeDegreeWords = new Set(["more", "less", "fewer"]);
+
+const isGradedByACorrelative = (tokens: PartiallyParsedToken[], noun: number) =>
+  phraseOf(tokens, noun).some(({ form }) =>
+    correlativeDegreeWords.has(form.toLowerCase()),
+  );
+
+const isAFrontedBareTime = (tokens: PartiallyParsedToken[], noun: number) =>
+  timeNouns.has(String(tokens[noun].lemma)) &&
+  !isADefiniteTime(tokens, noun) &&
+  !isGradedByACorrelative(tokens, noun) &&
+  opensASentencePart(tokens, governorOfPhrase(tokens, noun));
+
+const isAfterAFrontedPreposition = (
+  tokens: PartiallyParsedToken[],
+  subject: number,
+  noun: number,
+) =>
+  isSubjectPronoun(tokens[subject]) &&
+  !isADefiniteTime(tokens, noun) &&
+  !phraseOf(tokens, noun).some(isRelativeWord) &&
+  isFrontedPreposition(tokens, governorOfPhrase(tokens, noun));
+
 const isMainClauseAfterAFrontedPhrase = (
   { tokens, stack }: OracleArgs,
   subject: number | undefined,
@@ -1651,10 +1674,8 @@ const isMainClauseAfterAFrontedPhrase = (
   const noun = stack[stack.length - 2];
   return (
     subject != null &&
-    isSubjectPronoun(tokens[subject]) &&
-    !isADefiniteTime(tokens, noun) &&
-    !phraseOf(tokens, noun).some(isRelativeWord) &&
-    isFrontedPreposition(tokens, governorOfPhrase(tokens, noun))
+    (isAFrontedBareTime(tokens, noun) ||
+      isAfterAFrontedPreposition(tokens, subject, noun))
   );
 };
 
