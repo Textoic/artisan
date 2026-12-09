@@ -462,6 +462,39 @@ const addInflections = (dictionary: Dictionary) => {
 
 const commonWord = /^'?[a-z]+(['-][a-z])*'?$/;
 
+const wordnetTagsOf = (form: string) =>
+  Object.keys(synonyms[form]).reduce<PosWeights>(
+    (tags, tag) => ({ ...tags, [tag]: 1 }),
+    {},
+  );
+
+const uninflectedTags = new Set(["ADJ", "ADV"]);
+
+const isItsOwnParticiple = (form: string) =>
+  (inflections[form]?.VERB ?? []).some((entry) =>
+    entry.split(", ").includes(form),
+  );
+
+const isAddableReading = (form: string, tag: string) =>
+  uninflectedTags.has(tag) && !(tag === "ADJ" && isItsOwnParticiple(form));
+
+const uninflectedReadingsOf = (form: string) =>
+  Object.fromEntries(
+    Object.entries(wordnetTagsOf(form)).filter(([tag]) =>
+      isAddableReading(form, tag),
+    ),
+  ) as PosWeights;
+
+const withWordnetReadings = (form: string, dictionaryTags?: PosWeights) => {
+  if (dictionaryTags == null) {
+    return wordnetTagsOf(form);
+  }
+
+  return handpickedForms.has(form)
+    ? dictionaryTags
+    : { ...uninflectedReadingsOf(form), ...dictionaryTags };
+};
+
 const addWordnetVocabulary = (dictionary: Dictionary) => {
   for (const form in synonyms) {
     if (Object.prototype.hasOwnProperty.call(synonyms, form)) {
@@ -469,12 +502,7 @@ const addWordnetVocabulary = (dictionary: Dictionary) => {
       if (commonWord.test(form)) {
         const features = {
           lemma: form,
-          pos:
-            dictionaryTags ||
-            Object.keys(synonyms[form]).reduce(
-              (o, k) => ({ ...o, [k]: 1 }),
-              {},
-            ),
+          pos: withWordnetReadings(form, dictionaryTags),
           ...(dictionaryTags
             ? {}
             : synonyms[form].VERB

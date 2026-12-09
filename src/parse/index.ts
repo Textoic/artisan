@@ -14,7 +14,9 @@ import {
   findNegatedVerb,
   hasAppositivePunctuation,
   hasChildWithMatcher,
+  isAbsolutePhraseParticiple,
   isCapitalizedWord,
+  opensTheClauseAfterAnAbsolute,
   isDelimiter,
   isFollowedByClause,
   isGerund,
@@ -297,12 +299,21 @@ const canInherit = (inheritance: Inheritance) =>
 
 const isAncestor = (heads: number[], child: number, ancestor: number) => {
   let currentAncestor = heads[child];
-  while (currentAncestor >= 0 && currentAncestor !== ancestor) {
+  let steps = 0;
+  while (
+    currentAncestor >= 0 &&
+    currentAncestor !== ancestor &&
+    steps < heads.length
+  ) {
     currentAncestor = heads[currentAncestor];
+    steps += 1;
   }
 
   return currentAncestor === ancestor;
 };
+
+const wouldCloseACycle = (heads: number[], head: number, newHead: number) =>
+  newHead === head || isAncestor(heads, newHead, head);
 
 const addToParse = (
   heads: number[],
@@ -320,7 +331,7 @@ const addToParse = (
     }
   });
 
-  if (currentHead !== -2) {
+  if (currentHead !== -2 && !wouldCloseACycle(heads, head, currentHead)) {
     heads[head] = currentHead;
   }
 
@@ -1691,6 +1702,8 @@ const headsAPrecedingNoun = (
     tokens[lastIndex].xpos === "NOUN" &&
     heads[currentIndex] === -2 &&
     !isAncestor(heads, currentIndex, lastIndex) &&
+    !isAbsolutePhraseParticiple(tokens, currentIndex) &&
+    !opensTheClauseAfterAnAbsolute(tokens, lastIndex) &&
     (isRelativeGerund(args) ||
       (isUnmarkedRelativeVerb(args, subject) &&
         !isMainClauseAfterAFrontedPhrase(args, subject)) ||
@@ -1722,6 +1735,7 @@ const isUnmarkedPastRelativeOfPrecedingNoun = ({
   const lastIndex = stack[stack.length - 2];
   return (
     tokens[lastIndex].xpos === "NOUN" &&
+    !opensTheClauseAfterAnAbsolute(tokens, lastIndex) &&
     belongToTheSameClause(tokens, heads, lastIndex, currentIndex) &&
     !lastNounIsAlreadyRelative(heads, tokens, stack) &&
     heads[currentIndex] === -2 &&
@@ -3666,7 +3680,9 @@ const replacesTheChosenRoot = (
 const chooseVerbRoot = (search: RootSearch, candidates: number[]) => {
   const { heads, tokens } = search;
   const eligibleStart = candidates.findIndex(
-    (candidate) => !hasLeadingMarkerChild(heads, tokens, candidate),
+    (candidate) =>
+      !hasLeadingMarkerChild(heads, tokens, candidate) &&
+      !isAbsolutePhraseParticiple(tokens, candidate),
   );
   const start = eligibleStart === -1 ? 0 : eligibleStart;
   let chosen = candidates[start];
@@ -3926,6 +3942,38 @@ const numberVerbsByTheirSuffix = (tokens: ParsedToken[]) =>
     }
   });
 
+const subjectBeforeParticiple = (participle: number) => participle - 1;
+
+const markerOpensAbsolutePhrase = (
+  heads: number[],
+  tokens: PartiallyParsedToken[],
+  participle: number,
+) =>
+  participle > 1 &&
+  tokens[0].xpos === "MARK" &&
+  tokens[participle].xpos === "VERB" &&
+  heads[subjectBeforeParticiple(participle)] === 0 &&
+  isAbsolutePhraseParticiple(tokens, participle);
+
+const hangAbsoluteSubjectOnItsParticiple = (
+  heads: number[],
+  tokens: PartiallyParsedToken[],
+) =>
+  tokens.forEach((_token, participle) => {
+    const markerHangsBelowIt =
+      heads[0] !== participle && isAncestor(heads, heads[0], participle);
+    if (
+      !markerOpensAbsolutePhrase(heads, tokens, participle) ||
+      markerHangsBelowIt
+    ) {
+      return;
+    }
+
+    heads[participle] = heads[0] === participle ? heads[participle] : heads[0];
+    heads[subjectBeforeParticiple(participle)] = participle;
+    heads[0] = participle;
+  });
+
 const parseWhole = (
   tokens: Token[],
   weights: FeatureWeights,
@@ -3958,6 +4006,7 @@ const parseWhole = (
   headless.forEach((headlessChild) =>
     addToParse(heads, taggedTokens, root, headlessChild),
   );
+  hangAbsoluteSubjectOnItsParticiple(heads, taggedTokens);
 
   taggedTokens.forEach((t, index) => {
     const token = t as ParsedToken;

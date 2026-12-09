@@ -14,7 +14,103 @@ the log. Date each one. Keep each entry to a single finding.
 "this function converts X to Y", the function is misnamed. Fix the name instead.
 Nor does routine history: git already records what changed and when.
 
+## 2026-12-09, a participle after "very" is an adjective
+
+`v-is-adj-after-degree-adverb` vetoes the VERB reading of a word that can be an
+adjective when the word before it is "very" or "extremely". Neither adverb can
+modify a verb, so "She was very tired" and "the film was very boring" can only
+be adjectives. Before, the frequency weights (tired 0.84 VERB, worried 0.95)
+won, and enlint's intensifier rule never saw an adjective to flag: 16 of its
+86 word cases had no example that fired. "Really", "so" and "quite" are left
+out because they do modify verbs ("I really liked it", "I quite enjoyed it").
+
+Measured: every-token gold 5812 to 5813 with the model, 5771 to 5772 with the
+rules alone; audit right 1742 to 1743. Two sentences of the owner snapshot
+change, both corrections ("very touching", "very interesting").
+
 ## Log
+
+### 2026-12-09, adjectives that do not inflect were missing from the dictionary
+
+"effective", "essential", "constitutional" and "compulsory" were NOUN only,
+so "The drug was not effective" tagged "effective" NOUN and enlint's
+`no-explained-antonyms` never saw a predicate adjective. 1,307 words had the
+same gap. `data/inflections.json` lists "effective" as a noun with the plural
+"effectives"; `addInflections` added it as a noun, and `addWordnetVocabulary`
+then kept the tags it found and ignored WordNet's ADJ. The inflection list can
+only speak for readings that inflect. Nouns and verbs always do, so it covers
+them; most adjectives ("more effective") and adverbs do not, so it is blind to
+them. `withWordnetReadings` now adds WordNet's ADJ and ADV to a word that is
+not handpicked. Corpus weights still apply afterwards.
+
+Two exclusions, each for an earlier decision:
+
+- A verb that is its own participle ("hurt", "set", "come") gets no ADJ: the
+  2026-12-04 entry gave base-form participles no adjective reading so that
+  the one-finite-verb rule can work ("That hurt more than I expected").
+  Adding WordNet's ADJ broke that sentence under the model.
+- "tomorrow" is handpicked as NOUN only, as it was. WordNet's ADV made it ADV
+  after "it" ("convert it tomorrow"), the same as "today" would be there. The
+  gold set reads these words as NOUN two times out of three and the spec does
+  not decide; "today", "yesterday" and "tonight" still carry ADV. Settle what
+  a bare time word is before touching either.
+
+Adding every WordNet reading, NOUN and VERB included, was tried first: 2,051
+words changed and nine tests failed ("Winter has come" among them).
+
+Measured: every-token gold 5787 → **5812** with the model and 5761 → **5771**
+with the rules alone; audit right 1711 → **1742**; 917 tests pass; 383 of
+17,150 snapshot sentences change with the model, 210 without. Read by hand,
+about 350 of the 400 tag changes are corrections ("a conservative sitcom",
+"several men", "That woman looked familiar", "these rules are arbitrary").
+The wrong ones share one shape: a noun-or-adjective takes the subject from a
+verb that can also be a noun, in "the general spoke", "the capital falls",
+"the principal talks" and "one general brings". The headline tweet
+"…As Military Uprising Ensues" joins the known gaps for the same reason.
+
+### 2026-12-09, a head cycle hung the parser
+
+"Managers make decisions regarding which areas warrant inspection." never
+finished. `addToParse` gives the new head the child's old head when the child
+already had one. Here the new head, "make", was already the parent of that old
+head, "decisions", so the two became each other's heads. `isAncestor` then
+walked the cycle forever. Any parse that closes a cycle hangs on the spot, so
+no sentence that finished before could have taken that path. The guard
+(`wouldCloseACycle`) skips the re-heading when it would close a cycle, and
+`isAncestor` stops after as many steps as there are words.
+
+Found by a corpus check of 150 files from each of five enlint-lab folders: the
+job stalled on an academic sentence with the same shape. The sentence now
+finishes, with a poor tree ("regarding" hangs on "warrant"); that is a separate
+parse error, not fixed here.
+
+Measured: gold 5787/5761 unchanged, audit 1711 unchanged, 0 of 17,150
+snapshot sentences change. `test/parse/termination.test.ts` holds three
+sentences that used to hang.
+
+### 2026-12-09, absolute phrases
+
+The homepage example "With her heart pounding against her chest, she could
+not put into words how she felt" was not flagged by enlint's
+`no-absolute-phrases`. The parser hung "heart" under "With" and read
+"pounding" as a reduced relative on "heart". Even "His hands shaking, he
+signed the form" passed only by a misparse, with "shaking" a NOUN compound.
+The construction is now settled in `docs/grammar.md`, "An absolute phrase".
+
+A first version read the preceding words through `xpos`, which failed on
+"His hands shaking": the earlier words in the same ambiguous chain are not
+tagged yet when the rule runs. `canStillBe` fixed it. A second step kept the
+noun after the comma from being read as a relative's antecedent, which
+"Its lights flashing, the ambulance pulled up outside" needed.
+
+On a set of 20 hand-written absolutes and 10 look-alikes, enlint now flags 17
+and none of the look-alikes. Still missed: "With the rain hammering on the
+roof, nobody could sleep", "Its wheels spinning in the mud, the truck slid
+sideways", "The crowd roaring behind him, the striker took the penalty".
+
+Measured after both steps: gold 5787/5761 unchanged, audit 1711 unchanged,
+0 of 17,150 snapshot sentences change. 42 tests in
+`test/parse/absolute-phrases.test.ts`.
 
 ### 2026-12-06, a fronted time phrase with no article
 

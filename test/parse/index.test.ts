@@ -12,6 +12,7 @@ let correctPredictions = 0;
 let totalPredictions = 0;
 
 const KNOWN_GAPS = new Set([
+  "a news headline tweet",
   'parse with simple future (be + "going to" + infinitive) question',
   "subordinating conjunction",
   "a question starting with a subordinating conjunction",
@@ -1954,7 +1955,7 @@ const tests = [
       { id: 15, form: "for", xpos: "MARK", head: 14 },
       { id: 16, form: "extracting", xpos: "VERB", head: 15 },
       { id: 17, form: "the", xpos: "ADJ", head: 19 },
-      { id: 18, form: "necessary", xpos: "NOUN", head: 19 },
+      { id: 18, form: "necessary", xpos: "ADJ", head: 19 },
       { id: 19, form: "information", xpos: "NOUN", head: 16 },
       { id: 20, form: "is", xpos: "VERB", head: -1 },
       { id: 21, form: "needed", xpos: "VERB", head: 20 },

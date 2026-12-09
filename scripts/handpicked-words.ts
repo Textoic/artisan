@@ -5256,6 +5256,13 @@ const genericShortcuts = [
     synonyms: ["2day"],
   },
   {
+    form: "tomorrow",
+    fields: {
+      pos: { NOUN: 1 },
+      Number: "Sing",
+    },
+  },
+  {
     form: "night",
     fields: {
       pos: { NOUN: 1 },

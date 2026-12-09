@@ -375,3 +375,165 @@ export const timeNouns = new Set([
   "tomorrow",
   "yesterday",
 ]);
+
+const absolutePhraseOpeners = new Set(["with", "without"]);
+
+const isNominalWord = (token: PartiallyParsedToken) =>
+  canStillBe(token, ["NOUN", "ADJ"]);
+
+const isDeterminerWord = (token: PartiallyParsedToken) =>
+  canStillBe(token, ["ADJ"]) && token.feats.PronType != null;
+
+const absoluteSubjectStart = (
+  tokens: PartiallyParsedToken[],
+  participle: number,
+) => {
+  let start = participle;
+  while (start > 0 && isNominalWord(tokens[start - 1])) {
+    start -= 1;
+  }
+
+  return start;
+};
+
+const opensTheSentence = (tokens: PartiallyParsedToken[], start: number) =>
+  start === 0 ||
+  (start === 1 &&
+    absolutePhraseOpeners.has(String(tokens[0].lemma).toLowerCase()));
+
+const hasDeterminedSubject = (
+  tokens: PartiallyParsedToken[],
+  participle: number,
+) => {
+  const start = absoluteSubjectStart(tokens, participle);
+  const subject = tokens.slice(start, participle);
+  return (
+    subject.length > 0 &&
+    canStillBe(tokens[participle - 1], ["NOUN"]) &&
+    subject.some(isDeterminerWord) &&
+    opensTheSentence(tokens, start)
+  );
+};
+
+const isComma = ({ feats: { PunctType } }: PartiallyParsedToken) =>
+  PunctType === "Comm";
+
+const isFiniteCandidate = (token: PartiallyParsedToken) => {
+  const {
+    feats: { Mood, Tense, VerbForm },
+  } = token;
+  return (
+    canStillBe(token, ["VERB"]) &&
+    (Mood != null || (Tense === "Past" && VerbForm !== "Part"))
+  );
+};
+
+const longestAbsolutePhrase = 8;
+
+const findClosingComma = (
+  tokens: PartiallyParsedToken[],
+  participle: number,
+) => {
+  const limit = Math.min(tokens.length, participle + longestAbsolutePhrase);
+  for (let at = participle + 1; at < limit; at += 1) {
+    if (isComma(tokens[at])) {
+      return at;
+    }
+
+    if (tokens[at].feats.PunctType != null || isFiniteCandidate(tokens[at])) {
+      return -1;
+    }
+  }
+
+  return -1;
+};
+
+const quantifyingPronouns = new Set(["Neg", "Ind", "Tot"]);
+
+const canOpenASubject = (token: PartiallyParsedToken) => {
+  const {
+    form,
+    feats: { PronType, Case, Poss },
+  } = token;
+  return (
+    (PronType === "Prs" && Case === "Nom") ||
+    (canStillBe(token, ["NOUN"]) && quantifyingPronouns.has(PronType ?? "")) ||
+    (canStillBe(token, ["ADJ"]) && (PronType != null || Poss === true)) ||
+    isCapitalizedWord(form)
+  );
+};
+
+const isFiniteVerbCandidate = (token: PartiallyParsedToken) => {
+  const {
+    feats: { Mood, Tense, VerbForm },
+  } = token;
+  return (
+    canStillBe(token, ["VERB"]) &&
+    (Mood != null || VerbForm === "Fin" || (Tense === "Past" && !VerbForm))
+  );
+};
+
+const subjectReach = 4;
+
+const hasMainClauseFrom = (tokens: PartiallyParsedToken[], at: number) => {
+  if (at >= tokens.length || !canOpenASubject(tokens[at])) {
+    return false;
+  }
+
+  const offset = tokens
+    .slice(at + 1, at + 1 + subjectReach)
+    .findIndex((token) => canStillBe(token, ["VERB"]));
+  const verb = tokens[at + 1 + offset];
+  const after = tokens[at + 2 + offset];
+  return (
+    offset !== -1 &&
+    isFiniteVerbCandidate(verb) &&
+    (after == null || !isComma(after))
+  );
+};
+
+export const isAbsolutePhraseParticiple = (
+  tokens: PartiallyParsedToken[],
+  participle: number,
+) => {
+  if (!isGerund(tokens[participle])) {
+    return false;
+  }
+
+  const comma = findClosingComma(tokens, participle);
+  return (
+    comma !== -1 &&
+    hasDeterminedSubject(tokens, participle) &&
+    hasMainClauseFrom(tokens, comma + 1)
+  );
+};
+
+const isLeadingModifier = (token: PartiallyParsedToken) =>
+  canStillBe(token, ["ADJ"]) && !canStillBe(token, ["VERB"]);
+
+const commaBeforeTheSubject = (
+  tokens: PartiallyParsedToken[],
+  noun: number,
+) => {
+  let at = noun - 1;
+  while (at > 0 && isLeadingModifier(tokens[at])) {
+    at -= 1;
+  }
+
+  return at > 0 && isComma(tokens[at]) ? at : -1;
+};
+
+export const opensTheClauseAfterAnAbsolute = (
+  tokens: PartiallyParsedToken[],
+  noun: number,
+) => {
+  const comma = commaBeforeTheSubject(tokens, noun);
+  return (
+    comma !== -1 &&
+    tokens
+      .slice(0, comma)
+      .some((_token, participle) =>
+        isAbsolutePhraseParticiple(tokens, participle),
+      )
+  );
+};

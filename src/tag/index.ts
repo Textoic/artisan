@@ -8,6 +8,7 @@ import {
   hasAppositivePunctuation,
   hasChildWithMatcher,
   hasVerbLaterInClause,
+  isAbsolutePhraseParticiple,
   isCapitalizedWord,
   isGerund,
   isNegator,
@@ -222,7 +223,8 @@ const gerundHeadsReducedRelative = ({
 
 const isInvalidGerundNoun = (args: RuleArgs) =>
   isGerund(args.token) &&
-  (gerundFollowsVerbalContext(args) ||
+  (isAbsolutePhraseParticiple(args.tokens, args.index) ||
+    gerundFollowsVerbalContext(args) ||
     gerundTakesAnObject(args) ||
     gerundHeadsReducedRelative(args));
 
@@ -685,6 +687,17 @@ const isAdjectiveBetweenDeterminerAndNoun = ({
 
 const isAdjectiveBeforeAnaphoricOne = (args: RuleArgs) =>
   isAnaphoricOne(args.aftToken) && isAdjectiveBetweenDeterminerAndNoun(args);
+
+const adverbsThatCannotModifyAVerb = new Set(["very", "extremely"]);
+
+const isAdjectiveAfterDegreeAdverb = ({
+  foreToken: { form: foreForm },
+  token: {
+    misc: { pos },
+  },
+}: RuleArgs) =>
+  Boolean(pos.ADJ) &&
+  adverbsThatCannotModifyAVerb.has(String(foreForm).toLowerCase());
 
 const isAdverbModifiedPredicate = ({
   foreToken: { xpos: foreTag },
@@ -2736,6 +2749,7 @@ const verbIsNoun = (args: RuleArgs) => {
   } = args;
   if (
     !pos.NOUN ||
+    isAbsolutePhraseParticiple(tokens, index) ||
     isBlockedByObjectComplementVerb(args) ||
     isUnmarkedRelativeRoot(args) ||
     isModalVerbComplement(args)
@@ -3205,6 +3219,11 @@ const continuesAName = ({ token, foreToken }: RuleArgs) =>
   isTitleCased(token);
 
 const verbRules: Rule[] = [
+  {
+    id: "v-is-adj-after-degree-adverb",
+    when: isAdjectiveAfterDegreeAdverb,
+    features: null,
+  },
   {
     id: "v-is-plural-subject-of-be",
     when: isPluralSubjectOfBe,
