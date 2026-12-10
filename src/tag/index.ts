@@ -70,13 +70,13 @@ type Rule = {
 const END_TOKEN = {
   xpos: "END",
   feats: {},
-  misc: {},
+  misc: { pos: {} },
 } as PartiallyParsedToken;
 
 const START_TOKEN = {
   xpos: "START",
   feats: {},
-  misc: {},
+  misc: { pos: {} },
 } as PartiallyParsedToken;
 
 const isCompoundNoun = ({
@@ -3784,8 +3784,8 @@ const isRelativePronoun = ({
     misc: { pos },
   },
   aftToken: {
+    xpos: aftTag,
     feats: { PronType: aftPronType, PunctType: aftPunctType },
-    misc: { pos: aftTags },
   },
 }: RuleArgs) =>
   (steps.some(({ xpos }) => xpos === "NOUN") || pos.ADJ) &&
@@ -3793,7 +3793,7 @@ const isRelativePronoun = ({
   !aftPronType &&
   (foreTag === "MARK" ||
     isPhraseBoundaryType(aftPunctType) ||
-    !aftTags ||
+    aftTag === END_TOKEN.xpos ||
     !["NOUN", "VERB"].includes(String(foreTag)));
 
 const isVerbNotMarker = ({

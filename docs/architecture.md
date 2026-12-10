@@ -30,6 +30,22 @@ change, both corrections ("very touching", "very interesting").
 
 ## Log
 
+### 2026-12-10, the start and end markers carry an empty `pos`
+
+Text whose last word is "next" or a past participle after "as", with no closing
+punctuation, threw in every product: "What's next" as a markdown heading, or
+"It went as planned". `isSequenceAdjectiveBeforeANoun` and `isParticipleAfterAs`
+read `aftToken.misc.pos.NOUN`, and the tagger's `END_TOKEN` had `misc: {}`, so
+`pos` was undefined. The type says every token has `pos`, which is why the type
+checker never saw it. The featurizer's markers already had `pos: {}`; the
+tagger's now match, which guards every rule that looks past either end at once.
+
+One rule relied on the missing `pos`: `isRelativePronoun` read `!aftTags` as
+"nothing follows", and with an empty object the final "that" in "I do think
+that" turned MARK. It now tests `aftTag === END_TOKEN.xpos`, which says the same
+thing outright. `test/tag/end-of-text.test.ts` fails on all 8 cases without the
+marker change. Audit right unchanged at 1743; 937 tests pass.
+
 ### 2026-12-09, adjectives that do not inflect were missing from the dictionary
 
 "effective", "essential", "constitutional" and "compulsory" were NOUN only,
